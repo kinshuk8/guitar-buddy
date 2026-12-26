@@ -51,6 +51,37 @@ void main() {
     expect(jumped.unlocked(curriculum[3].lessons.first), isFalse);
   });
 
+  test('someone who plays already has every lesson open', () {
+    const p = Progress(allOpen: true);
+    expect(allLessons.where((l) => !p.unlocked(l)), isEmpty);
+    expect(p.openStage, curriculum.length - 1);
+  });
+
+  test('the next lesson carries on from the last one played', () {
+    LessonRecord at(int day, {int stars = 3}) =>
+        LessonRecord(stars: stars, bestScore: 1, attempts: 1, lastPlayed: DateTime(2026, 12, day));
+    final barre = curriculum[2].lessons;
+    expect(const Progress(allOpen: true).next, allLessons.first);
+    expect(
+      Progress(allOpen: true, lessons: {barre.first.id: at(2)}).next,
+      barre[1],
+      reason: 'not back to the six strings',
+    );
+    expect(
+      Progress(allOpen: true, lessons: {barre.first.id: at(2, stars: 0)}).next,
+      barre.first,
+      reason: 'not passed yet: again',
+    );
+    // At the end of the course, back to what was skipped.
+    expect(Progress(allOpen: true, lessons: {allLessons.last.id: at(2)}).next, allLessons.first);
+    // Going back to replay an old lesson doesn't lose a learner's place.
+    final beginner = curriculum.first.lessons;
+    expect(
+      Progress(lessons: {beginner[0].id: at(3), beginner[1].id: at(1), beginner[2].id: at(2)}).next,
+      beginner[3],
+    );
+  });
+
   test('skill levels are the share of that skill’s stars', () {
     final rhythm = allLessons.where((l) => l.skill == Skill.rhythm).toList();
     final p = withStars({rhythm.first.id: 3});

@@ -12,6 +12,7 @@ import 'package:fretlight/core/storage/app_database.dart';
 import 'package:fretlight/core/storage/local_store.dart';
 import 'package:fretlight/features/chords/domain/chord_library.dart';
 import 'package:fretlight/features/learn/application/progress_controller.dart';
+import 'package:fretlight/features/learn/domain/curriculum.dart';
 import 'package:fretlight/features/learn/presentation/learn_screen.dart';
 import 'package:fretlight/features/settings/application/appearance.dart';
 import 'package:fretlight/features/tuner/presentation/tuner_screen.dart';
@@ -376,13 +377,26 @@ void main() {
       expect(location(tester), '/learn');
     });
 
-    testWidgets('an experienced player has every stage open', (tester) async {
-      await launch(tester, onboarded: false);
+    testWidgets('an experienced player has every lesson open, also after a restart', (
+      tester,
+    ) async {
+      final devices = await launch(tester, onboarded: false);
       await tap(tester, find.bySemanticsLabel(RegExp('^I play already')));
       await tap(tester, find.bySemanticsLabel(RegExp('^Right hand')));
       expect(location(tester), '/learn');
       expect(find.text('Your first session'), findsNothing);
-      expect(containerOf(tester).read(progressProvider).openStage, 3);
+      bool allOpen() {
+        final p = containerOf(tester).read(progressProvider);
+        return allLessons.every(p.unlocked);
+      }
+
+      expect(allOpen(), isTrue);
+      expect(find.bySemanticsLabel(RegExp('Locked')), findsNothing);
+
+      await tester.pumpWidget(const SizedBox());
+      await launch(tester, store: devices.store, onboarded: false);
+      expect(location(tester), '/learn');
+      expect(allOpen(), isTrue);
     });
 
     testWidgets('a returning player starts at Improver', (tester) async {

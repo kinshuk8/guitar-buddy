@@ -42,6 +42,7 @@ final class Progress {
     this.days = const {},
     this.skills = const {},
     this.jumpedTo = 0,
+    this.allOpen = false,
     this.dailyGoalMinutes = 10,
   });
 
@@ -54,6 +55,9 @@ final class Progress {
 
   /// Stage index the player chose to start from (skipping earlier ones).
   final int jumpedTo;
+
+  /// The player said they play already: nothing is locked.
+  final bool allOpen;
   final int dailyGoalMinutes;
 
   // XP and levels -----------------------------------------------------------
@@ -91,6 +95,7 @@ final class Progress {
   /// The furthest stage open: everything up to the first unfinished stage,
   /// or further if the player jumped ahead.
   int get openStage {
+    if (allOpen) return curriculum.length - 1;
     var i = 0;
     while (i < curriculum.length - 1 && stageComplete(curriculum[i])) {
       i++;
@@ -102,6 +107,7 @@ final class Progress {
   /// its unit is done; a unit opens when the unit before it is done. In a
   /// stage reached by jumping, the same rule runs from that stage's start.
   bool unlocked(Lesson lesson) {
+    if (allOpen) return true;
     final stageIndex = curriculum.indexWhere((s) => s.lessons.contains(lesson));
     if (stageIndex > openStage) return false;
     final stage = curriculum[stageIndex];
@@ -115,12 +121,29 @@ final class Progress {
     return false;
   }
 
-  /// The lesson to suggest: the first open one not yet done, else the
-  /// open lesson with the fewest stars.
+  /// The lesson to suggest: carry on from the one played last, so someone who
+  /// starts further in isn't sent back to the beginning; else the first open
+  /// one not yet done, else the open lesson with the fewest stars.
   Lesson get next {
     final open = allLessons.where(unlocked).toList();
-    return open.where((l) => !completed(l)).firstOrNull ??
+    final undone = open.where((l) => !completed(l));
+    final last = _lastPlayed;
+    return undone.where((l) => allLessons.indexOf(l) >= last).firstOrNull ??
+        undone.firstOrNull ??
         (open..sort((a, b) => starsOf(a.id).compareTo(starsOf(b.id)))).first;
+  }
+
+  /// Where in the course the player last was; the start if nowhere yet.
+  int get _lastPlayed {
+    var at = 0;
+    DateTime? when;
+    for (final (i, l) in allLessons.indexed) {
+      final played = lessons[l.id]?.lastPlayed;
+      if (played == null || (when != null && !played.isAfter(when))) continue;
+      at = i;
+      when = played;
+    }
+    return at;
   }
 
   /// Share of the stars available for [skill] across the whole path.
