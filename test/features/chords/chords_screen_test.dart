@@ -23,7 +23,7 @@ Future<TestDevices> openChords(
   final devices = TestDevices(store: store, library: realAsset ? null : library);
   await tester.pumpWidget(devices.app());
   await tester.pump();
-  goTo(tester, '/tools/chords');
+  goTo(tester, '/practice/library');
   await tester.pump();
   // Asset read + background-isolate parse: real time, interleaved with pumps
   // so each step's completion is delivered.
@@ -56,7 +56,7 @@ void main() {
   testWidgets('opens on C with only the everyday chords expanded', (tester) async {
     // The one test that loads the real asset through the app's own path.
     await openChords(tester, realAsset: true);
-    expect(find.text('Chord library'), findsWidgets);
+    expect(find.text('All chords'), findsWidgets);
     for (final name in ['C major', 'C minor', 'C dominant 7th', 'C major 7th']) {
       // The header now has a row of labelled actions: later groups start
       // below the fold.

@@ -150,7 +150,7 @@ class _ChordEditorState extends ConsumerState<_ChordEditor> {
             [
               if (notes.isNotEmpty) 'Notes $notes',
               if (suggested != null) 'sounds like ${suggested.symbol()}',
-            ].join(' · '),
+            ].join(', '),
             style: t.caption,
             textAlign: TextAlign.center,
           ),

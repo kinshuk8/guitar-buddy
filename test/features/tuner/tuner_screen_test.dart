@@ -75,7 +75,7 @@ void main() {
   testWidgets('switching tabs releases the microphone; coming back reopens it', (tester) async {
     final mic = await pumpApp(tester);
     expect(mic.isCapturing, isTrue);
-    goTo(tester, '/tools/metronome');
+    goTo(tester, '/practice/metronome');
     await tester.pumpAndSettle();
     // The shared mic releases through a serialised queue: let it run.
     for (var i = 0; i < 3; i++) {
@@ -160,7 +160,7 @@ void main() {
 
   testWidgets('an interruption while the tuner was closed does not keep it paused', (tester) async {
     final mic = await pumpApp(tester);
-    goTo(tester, '/home');
+    goTo(tester, '/learn');
     await tester.pump();
     await settleMic(tester);
     expect(mic.isCapturing, isFalse);

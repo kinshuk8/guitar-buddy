@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:fretlight/core/design/theme.dart';
 import 'package:fretlight/core/design/tokens.dart';
-import 'package:fretlight/core/widgets/glass.dart';
 import 'package:fretlight/core/widgets/glass_controls.dart';
 
 /// The one header every screen uses: an optional Back (or Close) button,
@@ -52,12 +51,13 @@ class ScreenHeader extends StatelessWidget {
             children: [
               Semantics(
                 header: true,
-                child: Text(
-                  title,
-                  style: large ? t.display : t.heading,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                ),
+                child: large
+                    ? FittedBox(
+                        fit: BoxFit.scaleDown,
+                        alignment: Alignment.centerLeft,
+                        child: Text(title, style: t.display),
+                      )
+                    : Text(title, style: t.heading, maxLines: 1, overflow: TextOverflow.ellipsis),
               ),
               if (subtitle case final s?)
                 Text(
@@ -76,20 +76,35 @@ class ScreenHeader extends StatelessWidget {
 }
 
 /// A labelled row that takes you somewhere: icon, name, one line saying
-/// what's there, and a chevron.
+/// what's there. Rows sit straight on the page with a hairline between them;
+/// glass is kept for the one thing to do and for controls that float.
 class NavRow extends StatelessWidget {
   const NavRow({
-    required this.icon,
     required this.title,
     required this.detail,
     required this.onTap,
+    this.icon,
+    this.leading,
+    this.trailing,
+    this.semantics,
+    this.last = false,
     super.key,
   });
 
-  final IconData icon;
+  final IconData? icon;
+
+  /// Instead of [icon].
+  final Widget? leading;
   final String title;
-  final String detail;
+  final String? detail;
+
+  /// A short fact on the right, in place of the chevron.
+  final String? trailing;
+  final String? semantics;
   final VoidCallback onTap;
+
+  /// No line under the last row.
+  final bool last;
 
   @override
   Widget build(BuildContext context) {
@@ -98,37 +113,43 @@ class NavRow extends StatelessWidget {
     return Semantics(
       container: true,
       button: true,
-      label: '$title. $detail',
+      label: semantics ?? '$title. $detail',
       excludeSemantics: true,
       child: GestureDetector(
         behavior: HitTestBehavior.opaque,
         onTap: onTap,
-        child: GlassPanel(
-          padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md),
+        child: Container(
+          constraints: const BoxConstraints(minHeight: 64),
+          padding: const EdgeInsets.symmetric(vertical: Space.md),
+          decoration: last
+              ? null
+              : BoxDecoration(
+                  border: Border(bottom: BorderSide(color: c.glassBorder)),
+                ),
           child: Row(
             children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(color: c.glassFillStrong, shape: BoxShape.circle),
-                child: Icon(icon, size: 20, color: c.textPrimary),
-              ),
-              const SizedBox(width: Space.md),
+              if (leading ?? (icon == null ? null : Icon(icon, size: 24, color: c.textSecondary))
+                  case final lead?) ...[
+                SizedBox(
+                  width: 44,
+                  child: Align(alignment: Alignment.centerLeft, child: lead),
+                ),
+              ],
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(title, style: t.heading),
-                    Text(
-                      detail,
-                      style: t.caption.copyWith(color: c.textTertiary),
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                    ),
+                    Text(title, style: t.heading, maxLines: 2, overflow: TextOverflow.ellipsis),
+                    if (detail case final d?)
+                      Text(d, style: t.caption, maxLines: 2, overflow: TextOverflow.ellipsis),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: c.textTertiary),
+              const SizedBox(width: Space.sm),
+              if (trailing case final text?)
+                Text(text, style: t.caption)
+              else
+                Icon(Icons.chevron_right_rounded, color: c.textTertiary),
             ],
           ),
         ),

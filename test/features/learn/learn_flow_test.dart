@@ -13,6 +13,7 @@ import 'package:fretlight/features/chords/domain/chord_library.dart';
 import 'package:fretlight/features/learn/application/lesson_controller.dart';
 import 'package:fretlight/features/learn/application/progress_controller.dart';
 import 'package:fretlight/features/learn/domain/games.dart';
+import 'package:fretlight/features/learn/presentation/course_neck.dart';
 import 'package:fretlight/features/learn/presentation/learn_screen.dart';
 
 import '../../support/fake_audio_input.dart';
@@ -77,21 +78,20 @@ void main() {
     tester,
   ) async {
     await openApp(tester);
-    // Home offers the first lesson straight away.
+    // The first lesson is offered straight away.
     expect(find.bySemanticsLabel(RegExp('^Up next: The six strings')), findsOneWidget);
-    goTo(tester, '/practice/progress');
+    goTo(tester, '/learn/progress');
     await tester.pumpAndSettle();
-    expect(find.textContaining('Level 1 · 0 XP'), findsOneWidget);
-    goTo(tester, '/practice/lessons');
+    expect(find.textContaining('0 XP, 50 more'), findsOneWidget);
+    goTo(tester, '/learn');
     await tester.pumpAndSettle();
-    expect(find.text('Lessons'), findsWidgets);
     expect(find.text('Beginner'), findsWidgets);
     await tester.scrollUntilVisible(
       find.text('E minor'),
       300,
       scrollable: find.byType(Scrollable).first,
     );
-    final tile = find.ancestor(of: find.text('E minor'), matching: find.byType(InkWell));
+    final tile = find.ancestor(of: find.text('E minor'), matching: find.byType(LessonFret));
     expect(
       find.descendant(of: tile, matching: find.byIcon(Icons.lock_outline_rounded)),
       findsOneWidget,
@@ -145,9 +145,9 @@ void main() {
     await tester.tap(find.text('Back to lessons'));
     await tester.pumpAndSettle();
     expect(find.bySemanticsLabel(RegExp('^Up next: Tune up')), findsOneWidget);
-    goTo(tester, '/practice/progress');
+    goTo(tester, '/learn/progress');
     await tester.pumpAndSettle();
-    expect(find.textContaining('Level 1 · 40 XP'), findsOneWidget);
+    expect(find.textContaining('40 XP, 10 more'), findsOneWidget);
   });
 
   testWidgets('a chord lesson heard through the mic builds chord mastery', (tester) async {
@@ -178,16 +178,16 @@ void main() {
   testWidgets('jumping ahead opens a later stage', (tester) async {
     final store = LocalStore.memory();
     await openApp(tester, store: store);
-    goTo(tester, '/practice/lessons');
+    goTo(tester, '/learn');
     await tester.pumpAndSettle();
-    final jump = find.text('I can already play this: start here');
+    final jump = find.text('Skip to Improver');
     await tester.dragUntilVisible(jump, find.byType(ListView), const Offset(0, -300));
     await tester.pumpAndSettle();
     await tester.tap(jump.first);
     await tester.pumpAndSettle();
     await tester.tap(find.text('Start at Improver'));
     await tester.pumpAndSettle();
-    final container = ProviderScope.containerOf(tester.element(find.byType(LessonsScreen)));
+    final container = ProviderScope.containerOf(tester.element(find.byType(LearnScreen)));
     expect(container.read(progressProvider).openStage, 1);
     expect(store.setting('learn.jumpedTo'), '1');
   });

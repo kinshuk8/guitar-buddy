@@ -94,40 +94,32 @@ void main() {
     // first time (debug builds compile as they go); the second is what
     // using the app feels like.
     for (final pass in ['first', 'again']) {
-      await measure('$pass · tabs: switching all four', () async {
-        for (final t in [
-          'Practice',
-          'Songs',
-          'Tools',
-          'Home',
-          'Practice',
-          'Songs',
-          'Tools',
-          'Home',
-        ]) {
+      await measure('$pass · tabs: switching all three', () async {
+        for (final t in ['Songs', 'Practice', 'Learn', 'Songs', 'Practice', 'Learn']) {
           await tap(tester, tab(t), settleMs: 500);
         }
       });
-      await measure('$pass · home: scroll', () => fling(tester, find.byType(Scrollable), times: 1));
-      await measure('$pass · practice → lessons: open and fling the 55-lesson list', () async {
-        await tap(tester, tab('Practice'));
-        await tap(tester, find.bySemanticsLabel(RegExp(r'^Lessons\.')));
+      await measure(
+        '$pass · learn: scroll',
+        () => fling(tester, find.byType(Scrollable), times: 1),
+      );
+      await measure('$pass · learn: fling the course', () async {
         await fling(tester, find.byType(Scrollable));
-        await tap(tester, find.bySemanticsLabel('Back'));
+        await tap(tester, tab('Practice'));
       });
       await measure('$pass · practice → chords: open and fling', () async {
-        await tap(tester, find.bySemanticsLabel(RegExp(r'^Chords\.')));
+        await tap(tester, find.bySemanticsLabel(RegExp(r'^One chord\.')));
         await fling(tester, find.byType(Scrollable), times: 2);
         await tap(tester, find.bySemanticsLabel('Back'));
       });
       await measure('$pass · practice → changes: pick chords', () async {
-        await tap(tester, find.bySemanticsLabel(RegExp(r'^Changes\.')));
+        await tap(tester, find.bySemanticsLabel(RegExp(r'^Two chords\.')));
         await tap(tester, find.bySemanticsLabel('Am').first, settleMs: 300);
         await tap(tester, find.bySemanticsLabel('D').last, settleMs: 300);
         await tap(tester, find.bySemanticsLabel('Back'));
       });
       await measure('$pass · lesson: open, intro, close', () async {
-        await tap(tester, tab('Home'));
+        await tap(tester, tab('Learn'));
         await tap(tester, find.bySemanticsLabel(RegExp('^Up next: ')), settleMs: 1000);
         await tap(tester, find.bySemanticsLabel('Close lesson'), settleMs: 1000);
       });
@@ -141,16 +133,16 @@ void main() {
         await tap(tester, find.bySemanticsLabel('Pause'), settleMs: 500);
         await tap(tester, find.bySemanticsLabel('Back'));
       });
-      await measure('$pass · tools → chord library: fling, change root, open a chord', () async {
-        await tap(tester, tab('Tools'));
-        await tap(tester, find.bySemanticsLabel(RegExp(r'^Chord library\.')), settleMs: 1500);
+      await measure('$pass · practice → chord library: fling, change root, open a chord', () async {
+        await tap(tester, tab('Practice'));
+        await tap(tester, find.bySemanticsLabel(RegExp(r'^All chords\.')), settleMs: 1500);
         await fling(tester, find.byType(Scrollable), times: 2);
         await tap(tester, find.bySemanticsLabel('Root D'), settleMs: 600);
         await tap(tester, find.bySemanticsLabel(RegExp(r'^D major, \d+ shapes?$')), settleMs: 800);
         await tap(tester, find.text('Play'), settleMs: 2500);
         await tap(tester, find.bySemanticsLabel('Back'));
-        // The list is scrolled away from its header: the tab goes back to Tools.
-        await tap(tester, tab('Tools'));
+        // The list is scrolled away from its header: the tab goes back to Practice.
+        await tap(tester, tab('Practice'));
       });
       await measure('$pass · tuner: open, listen 4 s, close', () async {
         await tap(tester, find.bySemanticsLabel(RegExp(r'^Tuner\.')), settleMs: 4000);

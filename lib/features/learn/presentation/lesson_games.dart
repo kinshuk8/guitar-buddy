@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fretlight/core/audio/input/mic_lifecycle.dart';
 import 'package:fretlight/core/design/motion.dart';
 import 'package:fretlight/core/design/theme.dart';
 import 'package:fretlight/core/design/tokens.dart';
@@ -122,7 +123,7 @@ class _ChordView extends ConsumerWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             if (race != null) _RaceClock(game: game),
-            Text('PLAY', style: t.overline),
+            Text('Play', style: t.part),
             const SizedBox(height: Space.sm),
             AnimatedSwitcher(
               duration: motion.quick,
@@ -155,7 +156,7 @@ class _ChordView extends ConsumerWidget {
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Text('THEN', style: t.overline),
+                  Text('Then', style: t.part),
                   for (final u in upcoming)
                     Padding(
                       padding: const EdgeInsets.only(left: Space.lg),
@@ -317,7 +318,7 @@ class _NoteView extends ConsumerWidget {
           const SizedBox(height: Space.lg),
           Text('Play ${QuizStringNames.spot(spot)}', style: t.bodySecondary),
         ] else ...[
-          Text(tuning ? 'TUNE' : 'PLAY', style: t.overline),
+          Text(tuning ? 'Tune' : 'Play', style: t.part),
           const SizedBox(height: Space.sm),
           Semantics(
             liveRegion: true,
@@ -419,7 +420,7 @@ class _RhythmViewState extends ConsumerState<_RhythmView> with SingleTickerProvi
       children: [
         ChordSymbol(chord, size: 56),
         const SizedBox(height: Space.xs),
-        Text('${steps.name}  ·  ${steps.bpm} BPM', style: t.caption),
+        Text('${steps.name}, ${steps.bpm} BPM', style: t.caption),
         const SizedBox(height: Space.xl),
         // The pattern: an arrow per stroke, placed in its beat.
         _PatternRow(steps: steps, offsets: match.offsets, bar: bar, beatPos: beatPos),
@@ -448,8 +449,11 @@ class _RhythmViewState extends ConsumerState<_RhythmView> with SingleTickerProvi
         ),
         const SizedBox(height: Space.lg),
         Text(
-          b0 == null
-              ? 'Strum along when the count-in ends. Watch the dots: they show the beat.'
+          b0 == null && widget.state.status == MicStatus.starting
+              ? 'Opening the microphone…'
+              : b0 == null
+              ? 'Strum along when the count-in ends. Watch the dots: they show the beat. '
+                    'Only your timing is scored, not the chord or stroke direction.'
               : counting
               ? 'Count in: ${(-beatPos).ceil()}…'
               : 'Bar ${bar + 1} of ${steps.bars}',
@@ -461,7 +465,9 @@ class _RhythmViewState extends ConsumerState<_RhythmView> with SingleTickerProvi
           StageButton(
             label: 'Count me in',
             icon: Icons.play_arrow_rounded,
-            onPressed: () => unawaited(ref.read(lessonProvider.notifier).startRhythm()),
+            onPressed: widget.state.status == MicStatus.listening
+                ? () => unawaited(ref.read(lessonProvider.notifier).startRhythm())
+                : null,
           ),
       ],
     );

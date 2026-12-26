@@ -174,7 +174,7 @@ final class _GlassEdgePainter extends BoxPainter {
   }
 }
 
-/// Small quiet section label ("PALETTE", "CHORUS").
+/// The name of a group of things on a page.
 class SectionLabel extends StatelessWidget {
   const SectionLabel(this.text, {super.key});
 
@@ -182,11 +182,8 @@ class SectionLabel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Padding(
-    padding: const EdgeInsets.only(top: Space.xxl, bottom: Space.md, left: Space.xs),
-    child: Semantics(
-      header: true,
-      child: Text(text.toUpperCase(), style: context.stageText.overline),
-    ),
+    padding: const EdgeInsets.only(top: Space.xl + Space.xs, bottom: Space.sm),
+    child: Semantics(header: true, child: Text(text, style: context.stageText.section)),
   );
 }
 

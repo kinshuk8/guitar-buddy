@@ -203,7 +203,7 @@ class _DetailState extends ConsumerState<_Detail> {
                 Padding(
                   padding: const EdgeInsets.only(top: Space.xs),
                   child: GlassPill(
-                    label: 'Your shape · Edit',
+                    label: 'Edit your shape',
                     icon: Icons.edit_rounded,
                     semantics: 'Your own shape. Edit it',
                     onTap: () => showChordEditor(

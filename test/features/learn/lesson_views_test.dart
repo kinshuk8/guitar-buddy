@@ -55,8 +55,8 @@ void main() {
   final cases = <(String, int, String)>[
     ('b.strings', 0, 'Which string is this?'),
     ('b.strings', 1, 'The open low E string'),
-    ('b.tune', 0, 'TUNE'),
-    ('b.em', 0, 'PLAY'),
+    ('b.tune', 0, 'Tune'),
+    ('b.em', 0, 'Play'),
     ('b.em-am', 1, 'Clock starts\nwith your first chord'),
     ('b.chord-quiz', 0, 'Which chord is this?'),
     ('b.downs', 0, 'Count me in'),
@@ -64,8 +64,8 @@ void main() {
     ('i.tab', 0, 'Which note does this tab play?'),
     ('i.tab', 1, 'Up and back'),
     ('i.low-e', 0, 'Which note is this?'),
-    ('m.e-shape', 0, 'PLAY'),
-    ('b.clementine', 0, 'PLAY'),
+    ('m.e-shape', 0, 'Play'),
+    ('b.clementine', 0, 'Play'),
   ];
   for (final size in [const Size(1206, 2622), const Size(750, 1334)]) {
     for (final (id, step, text) in cases) {
@@ -104,8 +104,16 @@ void main() {
     addTearDown(tester.view.reset);
     await tester.pumpWidget(TestDevices(library: library).app());
     await tester.pumpAndSettle();
-    goTo(tester, '/practice/lessons');
+    goTo(tester, '/learn');
     await tester.pumpAndSettle();
+    // Every stage open: the whole neck, all 55 lessons.
+    for (final stage in ['Improver', 'Adept', 'Mastery']) {
+      await tester.dragUntilVisible(find.text(stage), find.byType(ListView), const Offset(0, -400));
+      await tester.ensureVisible(find.text(stage));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(stage));
+      await tester.pumpAndSettle();
+    }
     await tester.dragUntilVisible(
       find.text('Beautiful Dreamer'),
       find.byType(ListView),

@@ -504,7 +504,7 @@ const curriculum = <Stage>[
         Lesson(
           id: 'i.waltz',
           title: 'Three-four time',
-          about: 'Three beats to the bar: the strum of Amazing Grace and Clementine.',
+          about: 'Three beats to the bar: the count behind Amazing Grace and Clementine.',
           skill: Skill.rhythm,
           steps: [
             RhythmSteps(

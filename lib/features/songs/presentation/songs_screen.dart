@@ -12,13 +12,17 @@ import 'package:fretlight/core/widgets/glass_controls.dart';
 import 'package:fretlight/core/widgets/screen_header.dart';
 import 'package:fretlight/core/widgets/stage_buttons.dart';
 import 'package:fretlight/features/chords/application/chord_library_provider.dart';
+import 'package:fretlight/features/reading/reading_screen.dart';
 import 'package:fretlight/features/songs/application/songs_controller.dart';
 import 'package:fretlight/features/songs/domain/chordpro.dart';
 import 'package:fretlight/features/tuner/presentation/tuner_button.dart';
 import 'package:go_router/go_router.dart';
 
-void openSong(BuildContext context, String id) =>
-    unawaited(context.push('/songs/play?id=${Uri.encodeQueryComponent(id)}'));
+void openSong(BuildContext context, String id, {String? view}) => unawaited(
+  context.push(
+    '/songs/play?id=${Uri.encodeQueryComponent(id)}${view == null ? '' : '&view=$view'}',
+  ),
+);
 
 /// Your songs first, then the public-domain starters; and, when the
 /// optional pack is installed, common progressions to practise.
@@ -34,7 +38,6 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
   Widget build(BuildContext context) {
     final songs = ref.watch(songsProvider);
     final t = context.stageText;
-    final c = context.stage;
     return SafeArea(
       bottom: false,
       child: CustomScrollView(
@@ -42,43 +45,50 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
           SliverPadding(
             padding: const EdgeInsets.fromLTRB(Space.gutter, Space.md, Space.gutter, 0),
             sliver: SliverToBoxAdapter(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  const ScreenHeader(title: 'Songs', large: true, actions: [TunerButton()]),
-                  const SizedBox(height: Space.lg),
-                  StageButton.glass(
-                    label: 'Add a song',
+              child: ScreenHeader(
+                title: 'Songs',
+                large: true,
+                actions: [
+                  GlassPill(
+                    label: context.tight ? '' : 'Add',
                     icon: Icons.add_rounded,
-                    expand: true,
-                    onPressed: () => showSongEditor(context),
+                    semantics: 'Add a song',
+                    onTap: () => unawaited(showSongEditor(context)),
                   ),
+                  const TunerButton(),
                 ],
               ),
             ),
           ),
           ...switch (songs) {
             AsyncData(:final value) => [
+              if (value.any((e) => e.id == guidedLessonId))
+                const SliverPadding(
+                  padding: EdgeInsets.fromLTRB(Space.gutter, Space.lg, Space.gutter, 0),
+                  sliver: SliverToBoxAdapter(child: _GuidedLesson()),
+                ),
+              SliverPadding(
+                padding: const EdgeInsets.fromLTRB(Space.gutter, Space.xs, Space.gutter, 0),
+                sliver: SliverToBoxAdapter(
+                  child: NavRow(
+                    icon: Icons.menu_book_rounded,
+                    title: 'How to read a song',
+                    detail: 'Chords, tab, notes and rhythm',
+                    last: true,
+                    onTap: () => openReading(context),
+                  ),
+                ),
+              ),
+              if (_recent(value) case final recent when recent.isNotEmpty) ...[
+                _header('Recently played'),
+                _list(recent, recent: true),
+              ],
               if (value.any((e) => !e.bundled)) ...[
                 _header('Your songs'),
                 _list(value.where((e) => !e.bundled).toList()),
               ],
-              _header('Starter songs'),
-              SliverPadding(
-                padding: const EdgeInsets.fromLTRB(
-                  Space.gutter + Space.xs,
-                  0,
-                  Space.gutter,
-                  Space.md,
-                ),
-                sliver: SliverToBoxAdapter(
-                  child: Text(
-                    'Traditional and public-domain songs, arranged for beginners.',
-                    style: t.caption.copyWith(color: c.textTertiary),
-                  ),
-                ),
-              ),
-              _list(value.where((e) => e.bundled).toList()),
+              _header('Traditional songs'),
+              _list(value.where((e) => e.bundled && e.id != guidedLessonId).toList()),
             ],
             AsyncError() => [
               SliverToBoxAdapter(
@@ -119,64 +129,76 @@ class _SongsScreenState extends ConsumerState<SongsScreen> {
     sliver: SliverToBoxAdapter(child: SectionLabel(text)),
   );
 
-  Widget _list(List<SongEntry> entries) => SliverPadding(
+  /// The last few you opened; the lesson at the top doesn't need repeating.
+  List<SongEntry> _recent(List<SongEntry> songs) => [
+    for (final id in ref.watch(recentSongsProvider))
+      if (id != guidedLessonId) ...songs.where((e) => e.id == id),
+  ].take(3).toList();
+
+  Widget _list(List<SongEntry> entries, {bool recent = false}) => SliverPadding(
     padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
-    sliver: SliverList.separated(
+    sliver: SliverList.builder(
       itemCount: entries.length,
-      separatorBuilder: (_, _) => const SizedBox(height: Space.sm),
-      itemBuilder: (context, i) => _SongRow(entry: entries[i]),
+      itemBuilder: (context, i) =>
+          _SongRow(entry: entries[i], recent: recent, last: i == entries.length - 1),
     ),
   );
 }
 
-class _SongRow extends StatelessWidget {
-  const _SongRow({required this.entry});
-
-  final SongEntry entry;
+/// The way in to the first complete lesson.
+class _GuidedLesson extends StatelessWidget {
+  const _GuidedLesson();
 
   @override
   Widget build(BuildContext context) {
     final t = context.stageText;
-    final c = context.stage;
+    return GlassPanel(
+      padding: const EdgeInsets.all(Space.gutter),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Slow Tide', style: t.title.copyWith(fontSize: 26)),
+          const SizedBox(height: Space.xs),
+          Text(
+            'New to songs? Start with this one. Two chords, and only one finger moves.',
+            style: t.bodySecondary,
+          ),
+          const SizedBox(height: Space.lg),
+          StageButton(
+            label: 'Learn this song',
+            expand: true,
+            onPressed: () => openSong(context, guidedLessonId, view: 'lesson'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SongRow extends StatelessWidget {
+  const _SongRow({required this.entry, this.recent = false, this.last = false});
+
+  final SongEntry entry;
+  final bool recent;
+  final bool last;
+
+  @override
+  Widget build(BuildContext context) {
     final s = entry.song;
     final artist = s.artists.isEmpty ? null : s.artists.first;
     final key = s.key?.symbol();
-    return Semantics(
-      button: true,
-      label: '${s.title}${artist == null ? '' : ', $artist'}${key == null ? '' : ', key of $key'}',
-      excludeSemantics: true,
-      child: GestureDetector(
-        onTap: () => openSong(context, entry.id),
-        child: GlassPanel(
-          radius: Radii.md,
-          padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md),
-          child: Row(
-            children: [
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(s.title, style: t.heading, maxLines: 1, overflow: TextOverflow.ellipsis),
-                    if (artist != null)
-                      Text(
-                        artist,
-                        style: t.caption.copyWith(color: c.textTertiary),
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                      ),
-                  ],
-                ),
-              ),
-              if (key != null) ...[
-                const SizedBox(width: Space.md),
-                Text(key, style: t.label.copyWith(color: c.textSecondary)),
-              ],
-              const SizedBox(width: Space.sm),
-              Icon(Icons.chevron_right_rounded, color: c.textTertiary),
-            ],
-          ),
-        ),
-      ),
+    final chords = s.chords.length;
+    return NavRow(
+      title: s.title,
+      detail: artist,
+      // What a beginner chooses by.
+      trailing: chords == 1 ? '1 chord' : '$chords chords',
+      semantics: recent
+          ? 'Open ${s.title}'
+          : '${s.title}${artist == null ? '' : ', $artist'}${key == null ? '' : ', key of $key'}'
+                ', $chords chords',
+      last: last,
+      onTap: () => openSong(context, entry.id),
     );
   }
 }
@@ -356,7 +378,7 @@ class _SongEditorState extends ConsumerState<_SongEditor> {
                 p.title,
                 '${p.chords.length} chords',
                 if (p.warnings.isNotEmpty) '${p.warnings.length} lines skipped',
-              ].join(' · '),
+              ].join(', '),
               style: t.caption,
             ),
           if (p != null && p.warnings.isNotEmpty)

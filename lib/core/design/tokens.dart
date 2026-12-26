@@ -247,6 +247,7 @@ abstract final class TypeScale {
   static const double readout = 56;
   static const double display = 34;
   static const double title = 22;
+  static const double section = 19;
   static const double heading = 17;
   static const double body = 16;
   static const double label = 15;

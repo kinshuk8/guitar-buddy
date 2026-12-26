@@ -45,7 +45,7 @@ class IdentifyScreen extends ConsumerWidget {
           child: Column(
             children: [
               ScreenHeader(
-                title: 'Identify',
+                title: 'What am I playing?',
                 subtitle: 'Names the note or chord you play',
                 onBack: () => context.pop(),
                 actions: const [TunerButton()],
@@ -172,7 +172,7 @@ class _HeardChord extends ConsumerWidget {
       if (sure) 'Confident' else 'Fairly sure',
       if (bass != null && bass != chord.root)
         'bass ${_pretty(bass.name(Spelling.forRoot(chord.root)))}',
-    ].join(' · ');
+    ].join(', ');
     return LayoutBuilder(
       builder: (context, constraints) {
         final diagramWidth = (constraints.maxHeight - 260).clamp(0, 170).toDouble();
@@ -269,7 +269,7 @@ class _NoteView extends ConsumerWidget {
                       ),
                       const SizedBox(height: Space.sm),
                       Text(
-                        '${r.hz.toStringAsFixed(1)} Hz · ${formatCents(r.cents)}',
+                        '${r.hz.toStringAsFixed(1)} Hz, ${formatCents(r.cents)}',
                         style: t.caption.copyWith(
                           color: c.textTertiary,
                           fontFeatures: const [FontFeature.tabularFigures()],
@@ -285,7 +285,7 @@ class _NoteView extends ConsumerWidget {
             padding: const EdgeInsets.only(bottom: Space.sm),
             child: Text(
               positions.length == 1 ? 'Played here' : 'Every place to play it',
-              style: t.overline,
+              style: t.part,
             ),
           ),
         SizedBox(

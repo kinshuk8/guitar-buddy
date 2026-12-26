@@ -31,10 +31,7 @@ void main() {
   final now = DateTime.now();
   final done = allLessons.take(14).toList();
   final store = LocalStore.memory(
-    settings: {
-      'onboarding.done': 'true',
-      'songs.recent': 'amazing_grace|aura_lee|clementine',
-    },
+    settings: {'onboarding.done': 'true', 'songs.recent': 'amazing_grace|aura_lee|clementine'},
     lessons: {
       for (final (i, l) in done.indexed)
         l.id: StoredLesson(
@@ -117,19 +114,17 @@ void main() {
       await wait(800);
     }
 
-    await shot('home');
+    await shot('learn');
 
     go('/practice');
     await shot('practice');
-    go('/practice/lessons');
-    await shot('lessons');
-    go('/practice/progress');
+    go('/learn/progress');
     await shot('progress');
     go('/practice/changes');
     await shot('changes');
 
     // A chord drill, listening: E, strummed, and counted.
-    go('/practice');
+    go('/practice/chords');
     await wait(900);
     await tap(find.bySemanticsLabel(RegExp('^E major, ')));
     await tap(find.text('Start'), settle: 1500);
@@ -145,13 +140,23 @@ void main() {
     await tap(find.bySemanticsLabel('Play'), settle: 5000);
     await shot('play-along');
     await tap(find.bySemanticsLabel('Pause'));
-    await tap(find.text('Practise'), settle: 1500);
+    await tap(find.text('Wait for me'), settle: 1500);
     await play(strum([3, 2, 0, 0, 0, 3], seconds: 1.4));
     await shot('song-practice');
     await closeAll();
 
-    go('/tools');
-    await shot('tools');
+    // The song views. They come after the plain one: the last used is kept.
+    go('/songs');
+    await wait(600);
+    go('/songs/play?id=slow_tide&view=lesson');
+    await shot('song-lesson', settle: 1500);
+    await tap(find.text('3D guitar'), settle: 1500);
+    await tap(find.text('Next step'), settle: 1500);
+    await shot('guitar-3d');
+    await closeAll();
+    go('/reading?topic=tab');
+    await shot('reading', settle: 1500);
+    await closeAll();
 
     // Listening screens first learn the room: a moment of quiet, then play.
     final quiet = Float32List(48000 * 2);
@@ -170,27 +175,23 @@ void main() {
     await listen;
     await closeAll();
 
-    go('/tools/identify');
+    go('/practice/identify');
     await wait(800);
     await play(quiet);
     final chord = play(strum([null, 3, 2, 0, 1, 0], seconds: 3)).then((_) => play(quiet));
     await shot('identify', settle: 750, hold: 1500);
     await chord;
 
-    go('/tools/chords');
+    go('/practice/library');
     await shot('chord-library');
-    go('/tools/chords/chord?s=C');
+    go('/practice/library/chord?s=C');
     await shot('chord-detail');
 
-    go('/tools/metronome');
+    go('/practice/metronome');
     await wait(900);
     await tap(find.text('Start'), settle: 1200);
     await shot('metronome');
     await tap(find.text('Stop'));
-
-    go('/settings');
-    await shot('settings');
-    await closeAll();
 
     binding.reportData = {'done': true};
     await tester.pumpWidget(const SizedBox());

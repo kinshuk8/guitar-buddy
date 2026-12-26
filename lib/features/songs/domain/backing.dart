@@ -46,7 +46,12 @@ enum StrumPattern {
 /// One chord change to play: when, for how long, and which shape.
 @immutable
 final class BackingEvent {
-  const BackingEvent({required this.startBeat, required this.beats, required this.frets});
+  const BackingEvent({
+    required this.startBeat,
+    required this.beats,
+    required this.frets,
+    this.strokes,
+  });
 
   final double startBeat;
   final double beats;
@@ -54,6 +59,10 @@ final class BackingEvent {
   /// Shape as sounding frets (standard tuning), lowest string first; null
   /// for N.C. or a chord with no shape (that bar is silent).
   final List<int?>? frets;
+
+  /// The song's own strum pattern for one bar, instead of the chosen
+  /// accompaniment: (beat offset, down?, gain).
+  final List<(double, bool, double)>? strokes;
 }
 
 /// Renders the guitar part of a song, from [fromBeat] to [toBeat].
@@ -114,7 +123,7 @@ Float32List renderBacking({
     }
     final bars = (e.beats / beatsPerBar).ceil();
     for (var bar = 0; bar < bars; bar++) {
-      for (final (offset, down, gain) in pattern.strokes(beatsPerBar)) {
+      for (final (offset, down, gain) in e.strokes ?? pattern.strokes(beatsPerBar)) {
         final beat = e.startBeat + bar * beatsPerBar + offset;
         if (beat >= e.startBeat + e.beats) continue;
         if (beat + 1e-9 < fromBeat || beat >= toBeat) continue;

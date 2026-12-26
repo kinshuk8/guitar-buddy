@@ -27,6 +27,9 @@ final class FakeAudioOutput implements AudioOutput {
   /// The fake engine clock. Advance it to simulate audio playing.
   Duration now = const Duration(seconds: 1);
 
+  /// How long the engine takes to load a scheduled sound, on its own clock.
+  Duration loadTime = Duration.zero;
+
   List<FakeLoop> soundingAt(Duration t) => [
     for (final l in loops)
       if (l.soundingAt(t)) l,
@@ -55,6 +58,7 @@ final class FakeAudioOutput implements AudioOutput {
   Future<LoopVoice> scheduleOnce(Uint8List wav, {required Duration at}) async {
     final v = LoopVoice(loops.length);
     loops.add(FakeLoop(v, decodeWav(wav), at, looping: false));
+    now += loadTime;
     return v;
   }
 

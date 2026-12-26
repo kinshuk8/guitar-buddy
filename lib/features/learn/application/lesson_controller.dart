@@ -3,15 +3,17 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fretlight/core/audio/dsp/chord_detector.dart';
-import 'package:fretlight/core/audio/dsp/onset_detector.dart';
 import 'package:fretlight/core/audio/dsp/pitch_detector.dart';
 import 'package:fretlight/core/audio/dsp/pitch_tracker.dart';
+import 'package:fretlight/core/audio/dsp/strum_listener.dart';
 import 'package:fretlight/core/audio/engine/dsp_worker.dart';
 import 'package:fretlight/core/audio/input/audio_input_source.dart';
 import 'package:fretlight/core/audio/input/mic_lifecycle.dart';
+import 'package:fretlight/core/audio/input/sample_clock.dart';
 import 'package:fretlight/core/audio/input/shared_mic.dart';
 import 'package:fretlight/core/audio/listening.dart';
 import 'package:fretlight/core/audio/synth/click.dart';
+import 'package:fretlight/core/audio/timing/strum_timing.dart';
 import 'package:fretlight/core/audio/wav.dart';
 import 'package:fretlight/core/music/music.dart';
 import 'package:fretlight/core/widgets/mic_level.dart';
@@ -143,13 +145,11 @@ final class LessonController extends Notifier<LessonState> {
   StreamSubscription<Uint8List>? _pcm;
   NoteSession? _notes;
   ChordSmoother? _smoother;
-  OnsetDetector? _onsets;
-  int _sampleRate = 48000;
+  StrumListener? _strums;
+  SampleClock? _clock;
 
-  /// Mic samples seen, and the lesson-clock time the last chunk arrived:
-  /// maps an onset's sample position to clock time.
-  int _samples = 0;
-  Duration _chunkAt = Duration.zero;
+  /// Strums heard during the count-in, for measuring the audio delay.
+  final _countInOnsets = <double>[];
 
   /// While the app plays a reference chord the mic must not judge it.
   Duration _deafUntil = Duration.zero;
@@ -201,7 +201,7 @@ final class LessonController extends Notifier<LessonState> {
     final exercise = lesson.steps[index];
     _smoother?.reset();
     _notes?.reset();
-    _onsets?.reset();
+    _countInOnsets.clear();
     List<String?>? lines;
     final Object game;
     switch (exercise) {
@@ -244,7 +244,8 @@ final class LessonController extends Notifier<LessonState> {
   /// Rhythm: plays a bar of count-in clicks; scoring starts after it.
   Future<void> startRhythm() async {
     final game = state.game;
-    if (game is! RhythmGame || state.beat0 != null) return;
+    // Counting in before the mic is open would lose the first strums.
+    if (game is! RhythmGame || state.beat0 != null || state.status != MicStatus.listening) return;
     final steps = game.steps;
     final beat = game.beatSeconds;
     const sr = 48000;
@@ -257,10 +258,14 @@ final class LessonController extends Notifier<LessonState> {
       }
     }
     final out = ref.read(audioOutputProvider);
-    const lead = Duration(milliseconds: 150);
+    var lead = const Duration(milliseconds: 150);
     try {
       await out.warmUp();
-      await out.scheduleOnce(encodeWav16(pcm, sr), at: out.clock + lead);
+      final at = out.clock + lead;
+      await out.scheduleOnce(encodeWav16(pcm, sr), at: at);
+      // Loading the sound takes a varying while, and the clicks don't wait
+      // for it: beat 1 is measured from where the engine is *now*.
+      lead = at - out.clock;
     } on Object catch (e) {
       debugPrint('Count-in failed: $e');
     }
@@ -389,7 +394,7 @@ final class LessonController extends Notifier<LessonState> {
   }
 
   Future<void> _onStart(InputDescription description, Stream<Uint8List> pcm) async {
-    final rate = _sampleRate = description.sampleRate;
+    final rate = description.sampleRate;
     final worker = _worker ??= await DspWorker.spawn(sampleRate: rate, chords: true);
     // The screen can close while the worker spawns: nothing left to feed.
     if (!ref.mounted) {
@@ -413,15 +418,13 @@ final class LessonController extends Notifier<LessonState> {
     final hop = detector.windowSize / 4 / rate;
     final chordFloor = NoiseFloor(marginDb: sensitivity.marginDb, frameSeconds: hop);
     final smoother = _smoother = ChordSmoother(hopSeconds: hop, floor: chordFloor);
-    final onsets = _onsets = OnsetDetector(sampleRate: rate);
-    _samples = 0;
+    _strums = StrumListener(sampleRate: rate, marginDb: sensitivity.marginDb);
+    _clock = SampleClock(sampleRate: rate);
 
     _pitch = worker.frames.listen((f) {
       final game = state.game;
       final reading = notes.update(f);
-      if (game is! ChordGame) level.report(f.rmsDb, notes.floor!.gateDb);
-      // The room gate also keeps onsets from firing on background noise.
-      onsets.minDb = notes.floor!.gateDb - 6;
+      if (game is NoteGame) level.report(f.rmsDb, notes.floor!.gateDb);
       if (game is! NoteGame || state.phase != LessonPhase.playing) return;
       if (_now() < _deafUntil) return;
       final hit = game.hear(reading);
@@ -460,17 +463,27 @@ final class LessonController extends Notifier<LessonState> {
     for (var i = 0; i < floats.length; i++) {
       floats[i] = data.getInt16(i * 2, Endian.little) / 32768;
     }
-    _samples += floats.length;
-    _chunkAt = _now();
-    final found = _onsets?.push(floats) ?? const [];
+    final strums = _strums;
+    if (strums == null) return;
+    final found = strums.push(floats);
+    final clock = _clock!..arrived(strums.samples, _now());
     final game = state.game;
+    if (game is! RhythmGame || state.phase != LessonPhase.playing) return;
+    ref
+        .read(micLevelProvider.notifier)
+        .report(strums.levelDb, strums.gateDb, health: strums.health);
     final b0 = state.beat0;
-    if (game is! RhythmGame || b0 == null || state.phase != LessonPhase.playing) return;
-    for (final at in found) {
-      final t = _chunkAt - Duration(microseconds: ((_samples - at) / _sampleRate * 1e6).round());
-      game.onset((t - b0).inMicroseconds / 1e6);
+    if (b0 == null || found.isEmpty) return;
+    for (final o in found) {
+      final t = (clock.timeOf(o.sample) - b0).inMicroseconds / 1e6;
+      if (t < 0) _countInOnsets.add(t);
+      game.onset(t);
     }
-    if (found.isNotEmpty) state = state.copyWith();
+    game.measuredLatency ??= StrumTiming.latencyFromClicks(
+      clicks: [for (var b = -game.steps.beatsPerBar; b < 0; b++) b * game.beatSeconds],
+      onsets: _countInOnsets,
+    );
+    state = state.copyWith();
   }
 
   Future<void> _onStop() async {
@@ -483,6 +496,7 @@ final class LessonController extends Notifier<LessonState> {
     _chords = null;
     _notes = null;
     _smoother = null;
-    _onsets = null;
+    _strums = null;
+    _clock = null;
   }
 }

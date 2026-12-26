@@ -151,7 +151,7 @@ class _LessonScreenState extends ConsumerState<LessonScreen> with SingleTickerPr
                             ),
                             Text(
                               ready && state.phase != LessonPhase.intro && steps > 1
-                                  ? 'Part ${state.step + 1} of $steps · ${_stepName(lesson.steps[state.step])}'
+                                  ? 'Part ${state.step + 1} of $steps: ${_stepName(lesson.steps[state.step])}'
                                   : lesson.skill.label,
                               style: t.caption.copyWith(color: c.textTertiary),
                               maxLines: 1,
@@ -322,7 +322,7 @@ class _Intro extends ConsumerWidget {
           ],
           const SizedBox(height: Space.xl),
           Text(
-            [for (final s in lesson.steps) _stepName(s)].join('  ·  '),
+            [for (final s in lesson.steps) _stepName(s)].join(', '),
             style: t.caption.copyWith(color: c.textTertiary),
             textAlign: TextAlign.center,
           ),
@@ -365,7 +365,7 @@ class _OutcomeCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(title.toUpperCase(), style: t.overline),
+                Text(title, style: t.part),
                 const SizedBox(height: 2),
                 Text(outcome.headline, style: t.heading),
                 if (outcome.detail != null)
@@ -470,7 +470,7 @@ class _Finished extends ConsumerWidget {
                 borderRadius: const BorderRadius.all(Radii.pill),
               ),
               child: Text(
-                '+${award.xp} XP  ·  Level ${progress.level}',
+                '+${award.xp} XP, level ${progress.level}',
                 style: t.label.copyWith(color: Palette.lamp),
               ),
             ),

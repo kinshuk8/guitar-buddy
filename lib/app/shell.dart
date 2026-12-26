@@ -8,7 +8,8 @@ import 'package:fretlight/core/design/tokens.dart';
 import 'package:fretlight/core/widgets/glass.dart';
 import 'package:go_router/go_router.dart';
 
-/// A top-level destination in the bottom bar.
+/// A top-level destination in the bottom bar. Three, each answering one
+/// question: teach me, let me play, let me work on something myself.
 @immutable
 final class Destination {
   const Destination(this.label, this.icon, this.path);
@@ -19,10 +20,9 @@ final class Destination {
 }
 
 const destinations = [
-  Destination('Home', Icons.home_rounded, '/home'),
-  Destination('Practice', Icons.school_rounded, '/practice'),
+  Destination('Learn', Icons.school_rounded, '/learn'),
   Destination('Songs', Icons.queue_music_rounded, '/songs'),
-  Destination('Tools', Icons.handyman_rounded, '/tools'),
+  Destination('Practice', Icons.fitness_center_rounded, '/practice'),
 ];
 
 /// App frame: ambient backdrop + a floating glass tab bar in thumb reach.
@@ -44,7 +44,7 @@ class StageShell extends StatelessWidget {
   );
 }
 
-/// Floating frosted capsule. Four tabs of equal width, each always showing
+/// Floating frosted capsule. Three tabs of equal width, each always showing
 /// its name: a tab is in the same place, saying the same thing, wherever
 /// you are.
 class StageNavBar extends StatelessWidget {
