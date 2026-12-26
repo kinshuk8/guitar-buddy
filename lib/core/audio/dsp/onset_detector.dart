@@ -22,6 +22,10 @@ import 'package:fretlight/core/audio/dsp/fft.dart';
 /// The rest of that strum (the pick crossing six strings takes tens of
 /// milliseconds) is ignored for `refractory`.
 ///
+/// The magnitudes are scaled to how loud this guitar has been lately (see
+/// [_gain]): the flux thresholds are absolute, and a phone's raw mic can
+/// hear the same strum 30 dB quieter than a mic up close.
+///
 /// Pure Dart, ~190 small FFTs a second: cheap enough for the UI isolate.
 final class OnsetDetector {
   OnsetDetector({
@@ -58,6 +62,34 @@ final class OnsetDetector {
   /// room gate.
   double minDb;
 
+  /// The room's level. Needed to scale quiet playing up without scaling
+  /// noise up with it; while null, nothing is scaled.
+  double? floorDb;
+
+  /// Loudest recent window (RMS), forgetting 3 dB a second.
+  double _loudest = 0;
+
+  /// Magnitude scale before the logarithm. 10 suits playing at about
+  /// [_nominalRms]; quieter playing is scaled up to match, but only as far
+  /// as [_headroomDb] above the room allows.
+  double _gain(double rms) {
+    final forget = math.pow(10, -3 / 20 * hop / sampleRate).toDouble();
+    _loudest = math.max(rms, _loudest * forget);
+    final floor = floorDb;
+    if (floor == null) return 10;
+    final room = math.pow(10, (floor + _headroomDb) / 20).toDouble();
+    return 10 * math.max(1, _nominalRms / math.max(math.max(_loudest, room), 1e-4));
+  }
+
+  static const _headroomDb = 28;
+
+  /// The room's own spectrum, learned while nothing is playing and taken
+  /// out of every frame. A soft up-strum over a ringing chord adds little;
+  /// hiss wobbling in a hundred other bands used to drown it.
+  late final Float64List _room = Float64List(window ~/ 2);
+  static const _subtract = 2.5;
+  static const _nominalRms = 0.1;
+
   final Fft _fft;
   final Float64List _hann;
   final Float64List _re;
@@ -88,6 +120,8 @@ final class OnsetDetector {
     _sinceHop = 0;
     _sinceOnset = 1 << 30;
     _primed = false;
+    _loudest = 0;
+    _room.fillRange(0, _room.length, 0);
   }
 
   /// Feeds samples; returns the sample positions (counted from the first
@@ -113,12 +147,18 @@ final class OnsetDetector {
       _re[i] = v * _hann[i];
       _im[i] = 0;
     }
+    final gain = _gain(math.sqrt(energy / window));
     _fft.transform(_re, _im);
+    final floor = floorDb;
+    final db = 10 * math.log(energy / window + 1e-12) / math.ln10;
+    final quiet = floor != null && db < floor + 3;
     var flux = 0.0;
     final slot = (_newest + 1) % _memory;
     final current = _history[slot];
     for (var k = 2; k <= _maxBin; k++) {
-      final mag = math.log(1 + 10 * math.sqrt(_re[k] * _re[k] + _im[k] * _im[k]));
+      final raw = math.sqrt(_re[k] * _re[k] + _im[k] * _im[k]);
+      if (quiet) _room[k] += 0.05 * (raw - _room[k]);
+      final mag = math.log(1 + gain * math.max(0, raw - _subtract * _room[k]));
       var recent = 0.0;
       for (final h in _history) {
         if (!identical(h, current) && h[k] > recent) recent = h[k];
@@ -142,7 +182,6 @@ final class OnsetDetector {
     // listening starts would look like an onset.
     if (_fluxHistory.length < _memory + 2) return false;
 
-    final db = 10 * math.log(energy / window + 1e-12) / math.ln10;
     final onset =
         _sinceOnset >= _refractoryHops &&
         db >= minDb &&

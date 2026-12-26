@@ -340,7 +340,7 @@ class _Tempo extends StatelessWidget {
                 ),
                 const SizedBox(height: Space.xs),
                 Text(
-                  'BPM · ${tempoMarking(bpm)}',
+                  'BPM, ${tempoMarking(bpm)}',
                   style: text.caption.copyWith(color: c.textTertiary),
                 ),
               ],

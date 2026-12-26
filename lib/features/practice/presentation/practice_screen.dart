@@ -71,7 +71,7 @@ class PracticeScreen extends ConsumerWidget {
                                 overflow: TextOverflow.ellipsis,
                               ),
                               Text(
-                                'Practice · waits for each chord',
+                                'Waits for each chord',
                                 style: t.caption.copyWith(color: c.textTertiary),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
@@ -155,7 +155,7 @@ class _Step extends ConsumerWidget {
         return Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Text('PLAY', style: t.overline),
+            Text('Play', style: t.part),
             const SizedBox(height: Space.sm),
             AnimatedSwitcher(
               duration: motion.quick,
@@ -200,7 +200,7 @@ class _Step extends ConsumerWidget {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Text('THEN', style: t.overline),
+                    Text('Then', style: t.part),
                     for (final u in upcoming)
                       Padding(
                         padding: const EdgeInsets.only(left: Space.lg),
@@ -309,7 +309,7 @@ class _Summary extends ConsumerWidget {
           Text('$pct%', style: t.readout, textAlign: TextAlign.center),
           const SizedBox(height: Space.xs),
           Text(
-            '${session.targets.length} chords · right first time',
+            '${session.targets.length} chords, right first time',
             style: t.caption.copyWith(color: c.textTertiary),
             textAlign: TextAlign.center,
           ),
@@ -332,7 +332,7 @@ class _Summary extends ConsumerWidget {
                         [
                           if (x.misses > 0) '${x.misses} wrong ${x.misses == 1 ? 'try' : 'tries'}',
                           if (x.skips > 0) 'skipped ${x.skips}×',
-                        ].join(' · '),
+                        ].join(', '),
                         style: t.caption,
                       ),
                     ],

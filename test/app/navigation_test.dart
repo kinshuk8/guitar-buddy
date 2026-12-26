@@ -12,6 +12,7 @@ import 'package:fretlight/core/storage/app_database.dart';
 import 'package:fretlight/core/storage/local_store.dart';
 import 'package:fretlight/features/chords/domain/chord_library.dart';
 import 'package:fretlight/features/learn/application/progress_controller.dart';
+import 'package:fretlight/features/learn/presentation/learn_screen.dart';
 import 'package:fretlight/features/settings/application/appearance.dart';
 import 'package:fretlight/features/tuner/presentation/tuner_screen.dart';
 
@@ -58,72 +59,66 @@ void main() {
     // Built inside each test: semantics finders need a running tester.
     List<(String, List<Finder>, Finder)> routes() => [
       ('Tuner', [find.bySemanticsLabel('Open the tuner')], find.byType(TunerScreen)),
-      ('Practice', [tab('Practice')], find.text('Ways to practise'.toUpperCase())),
       ('Songs', [tab('Songs')], find.text('Amazing Grace')),
-      ('Tools', [tab('Tools')], find.text('Chord library')),
+      ('Practice', [tab('Practice')], find.text('Practise chords')),
       ('Next lesson', [find.bySemanticsLabel(RegExp('^Up next: '))], find.text('Start')),
-      ('Daily workout', [find.text('Daily chord workout')], find.text('Start')),
-      ('Metronome', [find.bySemanticsLabel('Metronome')], find.text('BPM · Andante')),
-      ('Identify', [find.bySemanticsLabel('Identify')], find.text('Note')),
       ('Settings', [find.bySemanticsLabel('Settings')], find.text('Left-handed')),
+      ('Progress', [find.bySemanticsLabel(RegExp('^Your progress'))], find.text('Skills')),
       (
-        'Lessons',
-        [tab('Practice'), find.bySemanticsLabel(RegExp(r'^Lessons\.'))],
-        find.text('Beginner'),
+        'Daily workout',
+        [tab('Practice'), find.bySemanticsLabel(RegExp('^Daily chord workout'))],
+        find.text('Start'),
       ),
       (
-        'Drill a chord',
-        [tab('Practice'), find.bySemanticsLabel(RegExp('^E minor, '))],
-        find.text('Em drill'),
+        'Single chords',
+        [tab('Practice'), find.bySemanticsLabel(RegExp(r'^One chord\.'))],
+        find.textContaining('Tap a chord and strum it'),
       ),
       (
         'Changes',
-        [tab('Practice'), find.bySemanticsLabel(RegExp(r'^Changes\.'))],
+        [tab('Practice'), find.bySemanticsLabel(RegExp(r'^Two chords\.'))],
         find.text('One-minute race'),
       ),
       (
-        'All chords',
-        [tab('Practice'), find.bySemanticsLabel(RegExp(r'^Chords\.'))],
-        find.text('Tap a chord to drill it'),
-      ),
-      (
         'Progressions',
-        [tab('Practice'), find.bySemanticsLabel(RegExp(r'^Progressions\.'))],
-        find.textContaining('loops songs use most'),
+        [tab('Practice'), find.bySemanticsLabel(RegExp(r'^Chord patterns\.'))],
+        find.textContaining('patterns songs use most'),
       ),
       (
-        'Progress',
-        [tab('Practice'), find.bySemanticsLabel(RegExp(r'^Your progress\.'))],
-        find.text('SKILLS'),
+        'Metronome',
+        [tab('Practice'), find.bySemanticsLabel(RegExp(r'^Metronome\.'))],
+        find.text('BPM, Andante'),
+      ),
+      (
+        'Identify',
+        [tab('Practice'), find.bySemanticsLabel(RegExp(r'^What am I playing\?\.'))],
+        find.text('Note'),
       ),
       (
         'Chord library',
-        [tab('Tools'), find.bySemanticsLabel(RegExp(r'^Chord library\.'))],
+        [tab('Practice'), find.bySemanticsLabel(RegExp(r'^All chords\.'))],
         find.text('Search, e.g. Am7 or G/B'),
       ),
       (
         'Open a song',
         [tab('Songs'), find.bySemanticsLabel(RegExp('^Amazing Grace, '))],
-        find.text('Key and capo'),
+        find.text('Options'),
       ),
-      ('Add a song', [tab('Songs'), find.text('Add a song')], find.text('Import file')),
+      ('Add a song', [tab('Songs'), find.bySemanticsLabel('Add a song')], find.text('Import file')),
     ];
     const names = [
       'Tuner',
-      'Practice',
       'Songs',
-      'Tools',
+      'Practice',
       'Next lesson',
+      'Settings',
+      'Progress',
       'Daily workout',
+      'Single chords',
+      'Changes',
+      'Progressions',
       'Metronome',
       'Identify',
-      'Settings',
-      'Lessons',
-      'Progressions',
-      'Progress',
-      'Drill a chord',
-      'Changes',
-      'All chords',
       'Chord library',
       'Open a song',
       'Add a song',
@@ -143,36 +138,35 @@ void main() {
     }
   });
 
-  testWidgets('the tab bar always names all four tabs, in the same places', (tester) async {
+  testWidgets('the tab bar always names all three tabs, in the same places', (tester) async {
     await launch(tester);
     Offset where(String label) => tester.getCenter(tab(label));
     final before = {
-      for (final l in ['Home', 'Practice', 'Songs', 'Tools']) l: where(l),
+      for (final l in ['Learn', 'Songs', 'Practice']) l: where(l),
     };
-    for (final tab in ['Practice', 'Songs', 'Tools', 'Home']) {
-      await tap(tester, find.bySemanticsLabel(tab));
+    for (final name in ['Songs', 'Practice', 'Learn']) {
+      await tap(tester, tab(name));
       for (final l in before.keys) {
-        expect(find.text(l), findsWidgets, reason: '$l shows its name on the $tab tab');
-        expect(where(l), before[l], reason: '$l stays put on the $tab tab');
+        expect(find.text(l), findsWidgets, reason: '$l shows its name on the $name tab');
+        expect(where(l), before[l], reason: '$l stays put on the $name tab');
       }
     }
   });
 
   group('the tuner is one tap from every screen, and Back returns to it', () {
     for (final path in [
-      '/home',
+      '/learn',
+      '/learn/progress',
       '/practice',
-      '/practice/lessons',
       '/practice/progressions',
-      '/practice/progress',
       '/practice/chords',
       '/practice/changes',
       '/songs',
       '/songs/play?id=amazing_grace',
-      '/tools/metronome',
-      '/tools/identify',
-      '/tools/chords',
-      '/tools/chords/chord?s=Am',
+      '/practice/metronome',
+      '/practice/identify',
+      '/practice/library',
+      '/practice/library/chord?s=Am',
       '/settings',
     ]) {
       testWidgets(path, (tester) async {
@@ -201,8 +195,8 @@ void main() {
   testWidgets('Back on a screen inside a tab returns to that tab’s first screen', (tester) async {
     await launch(tester);
     for (final (name, row, home) in [
-      ('Practice', RegExp(r'^Lessons\.'), 'Ways to practise'.toUpperCase()),
-      ('Tools', RegExp(r'^Metronome\.'), 'Chord library'),
+      ('Learn', RegExp('^Your progress'), 'Beginner'),
+      ('Practice', RegExp(r'^Metronome\.'), 'All chords'),
       // The list keeps its scroll position, so the button at the top may be
       // scrolled away; the song you came from is still there.
       ('Songs', RegExp('^Amazing Grace, '), 'Amazing Grace'),
@@ -216,32 +210,74 @@ void main() {
     }
   });
 
+  testWidgets('an open song has the whole screen; the tabs come back with Back', (tester) async {
+    await launch(tester);
+    await tap(tester, tab('Songs'));
+    await tap(tester, find.bySemanticsLabel(RegExp('^Amazing Grace, ')));
+    expect(find.byType(StageNavBar), findsNothing);
+    await tap(tester, find.bySemanticsLabel('Back'));
+    expect(find.byType(StageNavBar), findsOneWidget);
+    expect(location(tester), '/songs');
+  });
+
+  testWidgets('every main screen fits a small phone with large text', (tester) async {
+    await launch(tester);
+    tester.view.physicalSize = const Size(640, 1136); // 320 × 568
+    tester.view.devicePixelRatio = 2;
+    tester.platformDispatcher.textScaleFactorTestValue = 1.5;
+    addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
+    for (final path in [
+      '/learn',
+      '/learn/progress',
+      '/practice',
+      '/songs',
+      '/songs/play?id=slow_tide&view=simple',
+      '/songs',
+      '/songs/play?id=slow_tide&view=lesson',
+      '/songs',
+      '/songs/play?id=slow_tide&view=guitar',
+    ]) {
+      goTo(tester, path);
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull, reason: path);
+      // The way in to the tuner survives as an icon.
+      expect(find.bySemanticsLabel('Open the tuner'), findsOneWidget, reason: path);
+    }
+  });
+
   testWidgets('tapping the current tab again goes back to its first screen', (tester) async {
     await launch(tester);
-    await tap(tester, tab('Tools'));
-    await tap(tester, find.bySemanticsLabel(RegExp(r'^Chord library\.')));
-    expect(location(tester), '/tools/chords');
-    await tap(tester, tab('Tools'));
-    expect(location(tester), '/tools');
+    await tap(tester, tab('Practice'));
+    await tap(tester, find.bySemanticsLabel(RegExp(r'^All chords\.')));
+    expect(location(tester), '/practice/library');
+    await tap(tester, tab('Practice'));
+    expect(location(tester), '/practice');
   });
 
   testWidgets('switching tabs keeps each tab where you left it', (tester) async {
     await launch(tester);
     await tap(tester, tab('Practice'));
-    await tap(tester, find.bySemanticsLabel(RegExp(r'^Progressions\.')));
+    await tap(tester, find.bySemanticsLabel(RegExp(r'^Chord patterns\.')));
     await tap(tester, tab('Songs'));
     await tap(tester, tab('Practice'));
     expect(location(tester), '/practice/progressions');
   });
 
-  testWidgets('links from 0.9 and earlier still land on the right screen', (tester) async {
+  testWidgets('links from 0.10 and earlier still land on the right screen', (tester) async {
     await launch(tester);
     for (final (old, now) in [
-      ('/learn', '/practice/lessons'),
-      ('/tempo', '/tools/metronome'),
-      ('/identify', '/tools/identify'),
-      ('/chords', '/tools/chords'),
-      ('/chords/chord?s=Am', '/tools/chords/chord?s=Am'),
+      ('/home', '/learn'),
+      ('/practice/lessons', '/learn'),
+      ('/practice/progress', '/learn/progress'),
+      ('/tools', '/practice'),
+      ('/tools/metronome', '/practice/metronome'),
+      ('/tools/identify', '/practice/identify'),
+      ('/tools/chords', '/practice/library'),
+      ('/practice/library/chord?s=Am', '/practice/library/chord?s=Am'),
+      ('/tempo', '/practice/metronome'),
+      ('/identify', '/practice/identify'),
+      ('/chords', '/practice/library'),
+      ('/chords/chord?s=Am', '/practice/library/chord?s=Am'),
     ]) {
       goTo(tester, old);
       await tester.pumpAndSettle();
@@ -269,8 +305,7 @@ void main() {
     await tester.pumpAndSettle();
     await tester.tap(find.text('Leave lesson'));
     await tester.pumpAndSettle();
-    expect(find.text('Ways to practise'.toUpperCase()), findsNothing);
-    expect(find.text('Quick tools'.toUpperCase()), findsOneWidget, reason: 'back on Home');
+    expect(find.byType(LearnScreen), findsOneWidget, reason: 'back on Learn');
     await tester.pump();
     expect(
       containerOf(tester).read(progressProvider).minutesOn(DateTime.now()),
@@ -281,36 +316,43 @@ void main() {
 
   testWidgets('empty states offer a next step', (tester) async {
     await launch(tester);
-    // Home with no songs opened yet.
-    await tap(tester, find.text('Pick a first song'));
-    expect(location(tester), '/songs');
+    // No lessons done yet.
+    goTo(tester, '/learn/progress');
+    await tester.pumpAndSettle();
+    expect(find.text('Start the first lesson'), findsOneWidget);
     // Favourites with none saved.
-    goTo(tester, '/tools/chords');
+    goTo(tester, '/practice/library');
     await tester.pumpAndSettle();
     await tap(tester, find.bySemanticsLabel('Favourites only'));
     await tap(tester, find.text('Browse all chords'));
     expect(find.text('No favourites yet', findRichText: true), findsNothing);
   });
 
-  testWidgets('a song you open shows on Home and opens in one tap', (tester) async {
+  testWidgets('a song you open is at the top of Songs next time', (tester) async {
     final devices = await launch(tester);
     await tap(tester, tab('Songs'));
     await tap(tester, find.bySemanticsLabel(RegExp('^Aura Lee, ')));
     expect(devices.store.setting('songs.recent'), 'aura_lee');
-    await tap(tester, tab('Home'));
+    await tap(tester, find.bySemanticsLabel('Back'));
+    expect(find.text('Recently played', skipOffstage: false), findsOneWidget);
+    await tester.scrollUntilVisible(
+      find.bySemanticsLabel('Open Aura Lee'),
+      -200,
+      scrollable: find.byType(Scrollable).first,
+    );
     await tap(tester, find.bySemanticsLabel('Open Aura Lee'));
     expect(location(tester), '/songs/play?id=aura_lee');
   });
 
   group('first launch', () {
-    testWidgets('asks two questions; Skip goes straight to Home and changes nothing', (
+    testWidgets('asks two questions; Skip goes straight to Learn and changes nothing', (
       tester,
     ) async {
       final devices = await launch(tester, onboarded: false);
       expect(find.text('Welcome to Fretlight'), findsOneWidget);
-      expect(find.text('1 OF 2'), findsOneWidget);
+      expect(find.text('Question 1 of 2'), findsOneWidget);
       await tap(tester, find.bySemanticsLabel('Skip the questions'));
-      expect(location(tester), '/home');
+      expect(location(tester), '/learn');
       expect(devices.store.setting('onboarding.done'), 'true');
       expect(devices.store.setting('appearance.leftHanded'), isNull);
       expect(containerOf(tester).read(progressProvider).openStage, 0);
@@ -331,14 +373,14 @@ void main() {
       expect(find.textContaining('Play a chord'), findsOneWidget);
       expect(find.textContaining('Change chords'), findsOneWidget);
       await tap(tester, find.bySemanticsLabel('Close lesson'));
-      expect(location(tester), '/home');
+      expect(location(tester), '/learn');
     });
 
     testWidgets('an experienced player has every stage open', (tester) async {
       await launch(tester, onboarded: false);
       await tap(tester, find.bySemanticsLabel(RegExp('^I play already')));
       await tap(tester, find.bySemanticsLabel(RegExp('^Right hand')));
-      expect(location(tester), '/home');
+      expect(location(tester), '/learn');
       expect(find.text('Your first session'), findsNothing);
       expect(containerOf(tester).read(progressProvider).openStage, 3);
     });
@@ -390,12 +432,12 @@ void main() {
   });
   tearDownAll(() => db.close());
 
-  testWidgets('upgrading from 0.9: a saved database opens on Home, with everything kept', (
+  testWidgets('upgrading from 0.9: a saved database opens on Learn, with everything kept', (
     tester,
   ) async {
     final devices = await launch(tester, store: upgraded, onboarded: false);
     expect(find.text('Welcome to Fretlight'), findsNothing, reason: 'not asked again');
-    expect(location(tester), '/home');
+    expect(location(tester), '/learn');
     final s = devices.store;
     expect(s.setting('appearance.leftHanded'), 'true');
     expect(s.setting('metronome.bpm'), '92');

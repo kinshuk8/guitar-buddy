@@ -7,9 +7,12 @@ import 'package:fretlight/features/songs/domain/chordpro.dart';
 import 'package:fretlight/features/songs/domain/song_timeline.dart';
 import 'package:meta/meta.dart';
 
-/// Starter songs bundled as assets (all public domain; see each file's
-/// `{meta: public_domain …}`).
-const bundledSongIds = [
+/// The song built as a full guided lesson: strum patterns, tab and notation.
+const String guidedLessonId = 'slow_tide';
+
+/// Starter songs bundled as assets (public domain, or original to this app;
+/// see each file's `{meta: public_domain …}`).
+const List<String> bundledSongIds = [
   'amazing_grace',
   'auld_lang_syne',
   'aura_lee',
@@ -21,6 +24,7 @@ const bundledSongIds = [
   'oh_susanna',
   'scarborough_fair',
   'simple_gifts',
+  guidedLessonId,
   'swing_low',
 ];
 

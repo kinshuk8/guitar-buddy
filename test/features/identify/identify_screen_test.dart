@@ -24,7 +24,7 @@ Future<TestDevices> openIdentify(WidgetTester tester) async {
   final devices = TestDevices(library: library);
   await tester.pumpWidget(devices.app());
   await tester.pump();
-  goTo(tester, '/tools/identify');
+  goTo(tester, '/practice/identify');
   await tester.pump();
   await settle(tester);
   return devices;
@@ -103,7 +103,7 @@ void main() {
     await tester.pump();
     await settle(tester);
     expect(devices.mic.isCapturing, isTrue, reason: 'the tuner now holds it');
-    goTo(tester, '/tools/chords');
+    goTo(tester, '/practice/library');
     await tester.pump();
     await settle(tester);
     expect(devices.mic.isCapturing, isFalse, reason: 'nobody is listening');

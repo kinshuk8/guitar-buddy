@@ -67,7 +67,7 @@ void main() {
     final devices = await openSongs(tester);
     await tester.tap(find.bySemanticsLabel(RegExp('^Amazing Grace, ')));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel(RegExp('^Practise this song')));
+    await tester.tap(find.bySemanticsLabel(RegExp('^Wait for me')));
     await tester.pump();
     await settle(tester);
 
@@ -132,7 +132,7 @@ void main() {
       await tester.pump();
     }
     expect(find.text('0%'), findsOneWidget);
-    expect(find.text('WORTH ANOTHER GO'), findsOneWidget);
+    expect(find.text('Worth another go'), findsOneWidget);
     expect(find.text('Practise just these'), findsOneWidget);
   });
 }

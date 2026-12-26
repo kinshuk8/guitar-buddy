@@ -24,7 +24,7 @@ List<Widget> progressionSlivers(BuildContext context, ProgressionPack pack) {
       padding: const EdgeInsets.fromLTRB(Space.gutter + Space.xs, Space.lg, Space.gutter, Space.md),
       sliver: SliverToBoxAdapter(
         child: Text(
-          'The loops songs use most. Practise the changes until they’re automatic.',
+          'The chord patterns songs use most. Pick one and practise it.',
           style: t.caption.copyWith(color: c.textTertiary),
         ),
       ),
@@ -58,7 +58,7 @@ String _usage(Progression p) {
     'In $n songs',
     if (p.genres.isNotEmpty) p.genres.take(2).join(', '),
     if (p.section != 'song') 'often a ${p.section}',
-  ].join(' · ');
+  ].join(', ');
 }
 
 class _Row extends StatelessWidget {

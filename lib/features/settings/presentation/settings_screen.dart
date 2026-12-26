@@ -78,7 +78,7 @@ class SettingsScreen extends ConsumerWidget {
               ),
               const SizedBox(height: Space.sm),
               Text(
-                '${sensitivity.help} The meter on the Tune, Identify and Practice screens shows '
+                '${sensitivity.help} The meter on every screen that listens shows '
                 'whether the microphone hears you: the line is where it starts listening.',
                 style: t.caption.copyWith(color: c.textTertiary),
               ),

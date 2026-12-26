@@ -1,5 +1,6 @@
 import 'dart:math' as math;
 
+import 'package:fretlight/core/audio/timing/strum_timing.dart';
 import 'package:fretlight/core/music/music.dart';
 import 'package:fretlight/features/identify/domain/chord_smoother.dart';
 import 'package:fretlight/features/identify/domain/note_session.dart';
@@ -289,51 +290,16 @@ final class RhythmGame {
 
   List<double> get onsets => List.unmodifiable(_onsets);
 
-  /// Each expected stroke, matched to the nearest unused strum after
-  /// latency correction: (expected time, offset in seconds or null).
-  ///
-  /// Microphone and speaker latency shift every strum by the same amount,
-  /// which says nothing about your timing; so the median offset (limited to
-  /// −60..+200 ms, the range latency can plausibly be) is taken out first.
-  /// What's scored is how steady you are against your own beat.
-  ({List<double?> offsets, int extras, double latency}) match() {
-    final half = beatSeconds / 4;
-    final raw = <double>[];
-    for (final o in _onsets) {
-      final nearest = expected.reduce((a, b) => (a - o).abs() <= (b - o).abs() ? a : b);
-      if ((nearest - o).abs() <= half) raw.add(o - nearest);
-    }
-    raw.sort();
-    final latency = raw.isEmpty ? 0.0 : raw[raw.length ~/ 2].clamp(-0.06, 0.2);
-    final window = steps.windowMs / 1000;
-    final used = <int>{};
-    final offsets = <double?>[];
-    for (final e in expected) {
-      int? best;
-      for (var i = 0; i < _onsets.length; i++) {
-        if (used.contains(i)) continue;
-        final d = (_onsets[i] - latency - e).abs();
-        if (d <= window && (best == null || d < (_onsets[best] - latency - e).abs())) best = i;
-      }
-      if (best == null) {
-        offsets.add(null);
-      } else {
-        used.add(best);
-        offsets.add(_onsets[best] - latency - e);
-      }
-    }
-    // An unmatched strum only counts against you when it's off the beat: a
-    // second hit right beside a beat that already scored (a slow strum, a
-    // pick catching twice) isn't a timing mistake.
-    var extras = 0;
-    for (var i = 0; i < _onsets.length; i++) {
-      if (used.contains(i)) continue;
-      final t = _onsets[i] - latency;
-      final nearest = expected.reduce((a, b) => (a - t).abs() <= (b - t).abs() ? a : b);
-      if ((t - nearest).abs() > 2 * window) extras++;
-    }
-    return (offsets: offsets, extras: extras, latency: latency);
-  }
+  /// The speaker-to-microphone delay heard in the count-in, if it was.
+  double? measuredLatency;
+
+  /// Each expected stroke against the strums so far (see [StrumTiming]).
+  TimingMatch match() => StrumTiming.match(
+    expected: expected,
+    onsets: _onsets,
+    window: steps.windowMs / 1000,
+    measuredLatency: measuredLatency,
+  );
 
   StepOutcome outcome() {
     final m = match();
@@ -341,18 +307,12 @@ final class RhythmGame {
     final n = expected.length;
     final score = ((hits.length - 0.5 * m.extras) / n).clamp(0.0, 1.0);
     String? detail;
-    if (hits.length >= 3) {
-      final mean = hits.reduce((a, b) => a + b) / hits.length;
-      final sd = math.sqrt(
-        hits.map((h) => (h - mean) * (h - mean)).reduce((a, b) => a + b) / hits.length,
-      );
-      detail = 'Steady to ±${(sd * 1000).round()} ms';
-    }
+    if (m.spread case final sd?) detail = 'Steady to ±${(sd * 1000).round()} ms';
     if (m.extras > 0) {
       detail = [
         detail,
         '${m.extras} extra ${m.extras == 1 ? 'strum' : 'strums'}',
-      ].whereType<String>().join(' · ');
+      ].whereType<String>().join(', ');
     }
     return StepOutcome(
       score: score,

@@ -22,7 +22,7 @@ class ProgressionsScreen extends ConsumerWidget {
             padding: const EdgeInsets.fromLTRB(Space.gutter, Space.md, Space.gutter, 0),
             sliver: SliverToBoxAdapter(
               child: ScreenHeader(
-                title: 'Progressions',
+                title: 'Chord patterns',
                 onBack: () => context.pop(),
                 actions: const [TunerButton()],
               ),

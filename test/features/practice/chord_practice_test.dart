@@ -84,13 +84,11 @@ Future<void> start(WidgetTester tester) async {
 }
 
 void main() {
-  testWidgets('drilling a chord: two taps from launch, builds mastery, adds no stars', (
-    tester,
-  ) async {
+  testWidgets('drilling a chord: builds mastery, adds no stars', (tester) async {
     final devices = await launch(tester);
     await tap(tester, tab('Practice'));
-    expect(find.text('Drill a chord'.toUpperCase()), findsOneWidget);
-    // A new player's first chords, weakest first.
+    expect(find.text('Practise chords'), findsOneWidget);
+    await tap(tester, find.bySemanticsLabel(RegExp(r'^One chord\.')));
     await tap(tester, find.bySemanticsLabel(RegExp('^E minor, 0 percent')));
     expect(find.text('Em drill'), findsWidgets);
     await start(tester);
@@ -105,7 +103,7 @@ void main() {
     expect(devices.store.lessons, isEmpty);
     expect(p.xp, greaterThan(0));
     await tap(tester, find.text('Done'));
-    // Back on Practice, the ring shows it.
+    // Back on the list, the ring shows it.
     expect(find.bySemanticsLabel(RegExp(r'^E minor, [1-9]\d* percent')), findsOneWidget);
   });
 
@@ -114,8 +112,8 @@ void main() {
     goTo(tester, '/practice/chords');
     await tester.pumpAndSettle();
     for (final stage in ['Beginner', 'Improver', 'Adept', 'Mastery']) {
-      await tester.scrollUntilVisible(find.text(stage.toUpperCase()), 300);
-      expect(find.text(stage.toUpperCase()), findsOneWidget, reason: stage);
+      await tester.scrollUntilVisible(find.text(stage), 300);
+      expect(find.text(stage), findsOneWidget, reason: stage);
     }
     await tester.scrollUntilVisible(find.bySemanticsLabel(RegExp('^B minor, ')), 300);
     await tap(tester, find.bySemanticsLabel(RegExp('^B minor, ')));
@@ -125,7 +123,7 @@ void main() {
   testWidgets('changes: pick two chords, switch between them, and it counts', (tester) async {
     final devices = await launch(tester);
     await tap(tester, tab('Practice'));
-    await tap(tester, find.bySemanticsLabel(RegExp(r'^Changes\.')));
+    await tap(tester, find.bySemanticsLabel(RegExp(r'^Two chords\.')));
     expect(find.text('No race between these yet.'), findsOneWidget);
     expect(find.textContaining('Race a pair to set your first best'), findsOneWidget);
 
@@ -154,8 +152,8 @@ void main() {
     await launch(tester, store: store);
     goTo(tester, '/practice/changes');
     await tester.pumpAndSettle();
-    expect(find.text('Em ↔ Am'), findsNothing);
-    expect(find.text('Am ↔ Em'), findsOneWidget);
+    expect(find.text('Em and Am'), findsNothing);
+    expect(find.text('Am and Em'), findsOneWidget);
     await tap(tester, find.bySemanticsLabel(RegExp('^Am and Em: 22 a minute')));
     expect(find.text('Your best: 22 changes a minute.'), findsOneWidget);
     await tap(tester, find.text('One-minute race'));

@@ -80,14 +80,13 @@ class ChordsPracticeScreen extends StatelessWidget {
         padding: const EdgeInsets.fromLTRB(Space.gutter, Space.md, Space.gutter, 132),
         children: [
           ScreenHeader(
-            title: 'Chords',
-            subtitle: 'Tap a chord to drill it',
+            title: 'One chord',
             onBack: () => context.pop(),
             actions: const [TunerButton()],
           ),
           const SizedBox(height: Space.md),
           Text(
-            'Five clean strums each time. The ring fills as you get it right first time, '
+            'Tap a chord and strum it five times. The ring fills as you get it right first time, '
             'and drops a little when you miss.',
             style: t.caption.copyWith(color: c.textTertiary),
           ),
@@ -143,8 +142,7 @@ class _ChangesScreenState extends ConsumerState<ChangesScreen> {
         padding: const EdgeInsets.fromLTRB(Space.gutter, Space.md, Space.gutter, 132),
         children: [
           ScreenHeader(
-            title: 'Changes',
-            subtitle: 'Practise the switch',
+            title: 'Two chords',
             onBack: () => context.pop(),
             actions: const [TunerButton()],
           ),
@@ -218,7 +216,7 @@ class _ChangesScreenState extends ConsumerState<ChangesScreen> {
                     padding: const EdgeInsets.symmetric(vertical: Space.sm),
                     child: Row(
                       children: [
-                        Expanded(child: Text(r.pair.join(' ↔ '), style: t.body)),
+                        Expanded(child: Text(r.pair.join(' and '), style: t.body)),
                         Text(
                           '${r.best.round()} a minute',
                           style: t.label.copyWith(
@@ -293,28 +291,4 @@ class _PickerState extends State<_Picker> {
       ],
     ),
   );
-}
-
-/// Practice tab strip: your chords, weakest first, each a tap from a drill.
-class YourChordsStrip extends ConsumerWidget {
-  const YourChordsStrip({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final chords = ref.watch(progressProvider.select((p) => p.chordsToWork()));
-    return SingleChildScrollView(
-      scrollDirection: Axis.horizontal,
-      // Runs on into the margin: a row that's cut off reads as scrollable.
-      clipBehavior: Clip.none,
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          for (final s in chords.take(8)) ...[
-            ChordPracticeTile(symbol: s),
-            const SizedBox(width: Space.sm),
-          ],
-        ],
-      ),
-    );
-  }
 }

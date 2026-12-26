@@ -182,11 +182,13 @@ class StageSegmented<T> extends StatelessWidget {
                               style: text.label.copyWith(
                                 color: o == selected ? c.textPrimary : c.textTertiary,
                               ),
-                              child: Text(
-                                labelOf(o),
-                                maxLines: 1,
-                                overflow: TextOverflow.fade,
-                                softWrap: false,
+                              // Shrinks before it would be cut off.
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: Space.xs),
+                                child: FittedBox(
+                                  fit: BoxFit.scaleDown,
+                                  child: Text(labelOf(o), maxLines: 1, softWrap: false),
+                                ),
                               ),
                             ),
                           ),

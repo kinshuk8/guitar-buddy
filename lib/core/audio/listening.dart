@@ -43,10 +43,6 @@ enum Sensitivity {
   };
 }
 
-/// Tracks the room's background level from the frames themselves: drops
-/// instantly to any quieter frame, creeps up slowly otherwise. Between
-/// notes it settles on the true floor; during long playing it can't climb
-/// fast enough to mistake the guitar for the room.
 @immutable
 final class NoiseFloorReading {
   const NoiseFloorReading(this.floorDb, this.gateDb);
@@ -57,6 +53,15 @@ final class NoiseFloorReading {
   final double gateDb;
 }
 
+/// Tracks the room's background level from the frames themselves: drops
+/// instantly to any quieter frame, and creeps up only while the level holds
+/// *steady*.
+///
+/// Steady is the point. A fan or traffic sits at one level; a guitar rises
+/// and dies away with every strum. The floor used to creep up whatever the
+/// sound was, so a steel-string that never stops ringing was learned as the
+/// room within a few bars, and the gate climbed over the player: strumming
+/// along, about six strums counted and then nothing did.
 final class NoiseFloor {
   NoiseFloor({
     required this.marginDb,
@@ -65,7 +70,10 @@ final class NoiseFloor {
     this.ceilingDb = -38,
     this.absoluteMinDb = -72,
     this.startDb = -60,
-  }) : _floor = startDb;
+    this.steadyDb = 5,
+    double steadySeconds = 2,
+  }) : _floor = startDb,
+       _blockFrames = math.max(1, (steadySeconds / _blocks / frameSeconds).round());
 
   final double marginDb;
   final double frameSeconds;
@@ -82,7 +90,39 @@ final class NoiseFloor {
   final double absoluteMinDb;
   final double startDb;
 
+  /// The level must stay within this range, for the whole steady window, to
+  /// be taken for the room.
+  final double steadyDb;
+
   double _floor;
+
+  // The recent range, as the extremes of a few blocks of frames.
+  static const _blocks = 10;
+  final int _blockFrames;
+  final _low = <double>[];
+  final _high = <double>[];
+  int _inBlock = 0;
+
+  bool get _steady {
+    if (_low.length < _blocks) return false;
+    return _high.reduce(math.max) - _low.reduce(math.min) <= steadyDb;
+  }
+
+  void _remember(double db) {
+    if (_low.isEmpty || _inBlock >= _blockFrames) {
+      _low.add(db);
+      _high.add(db);
+      _inBlock = 0;
+      if (_low.length > _blocks) {
+        _low.removeAt(0);
+        _high.removeAt(0);
+      }
+    } else {
+      _low.last = math.min(_low.last, db);
+      _high.last = math.max(_high.last, db);
+    }
+    _inBlock++;
+  }
 
   double get floorDb => _floor;
   double get gateDb => math.max(_floor + marginDb, absoluteMinDb);
@@ -103,9 +143,10 @@ final class NoiseFloor {
       _seeded = true;
     }
     final playing = levelDb >= gateDb;
+    _remember(levelDb);
     if (levelDb < _floor) {
       _floor = math.max(levelDb, -100);
-    } else {
+    } else if (_steady) {
       _floor = math.min(_floor + riseDbPerSecond * frameSeconds, math.min(levelDb, ceilingDb));
     }
     return playing;
@@ -114,6 +155,9 @@ final class NoiseFloor {
   void reset() {
     _floor = startDb;
     _seeded = false;
+    _low.clear();
+    _high.clear();
+    _inBlock = 0;
   }
 
   NoiseFloorReading get reading => NoiseFloorReading(_floor, gateDb);

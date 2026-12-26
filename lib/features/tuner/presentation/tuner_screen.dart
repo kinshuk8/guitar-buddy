@@ -160,7 +160,7 @@ class _LiveState extends ConsumerState<_Live> {
                         if (reading.detected != reading.target)
                           'Tuning to ${_noteLabel(reading.target)}',
                         if (showHz) '${reading.hz.toStringAsFixed(1)} Hz',
-                      ].join(' · '),
+                      ].join(', '),
                       style: t.caption.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
                     ),
             ),

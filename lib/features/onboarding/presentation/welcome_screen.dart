@@ -52,7 +52,7 @@ class _WelcomeScreenState extends ConsumerState<WelcomeScreen> {
                   ],
                 ),
                 const Spacer(),
-                Text('${second ? 2 : 1} OF 2', style: t.overline),
+                Text('Question ${second ? 2 : 1} of 2', style: t.part),
                 const SizedBox(height: Space.sm),
                 Semantics(
                   header: true,

@@ -11,7 +11,7 @@ Future<TestDevices> openTempo(WidgetTester tester, {LocalStore? store}) async {
   final devices = TestDevices(store: store);
   await tester.pumpWidget(devices.app());
   await tester.pump();
-  goTo(tester, '/tools/metronome');
+  goTo(tester, '/practice/metronome');
   await tester.pumpAndSettle();
   return devices;
 }
@@ -28,7 +28,7 @@ void main() {
   ) async {
     final devices = await openTempo(tester);
     expect(find.text('100'), findsOneWidget);
-    expect(find.text('BPM · Andante'), findsOneWidget);
+    expect(find.text('BPM, Andante'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp(r'^Beat \d, ')), findsNWidgets(4));
 
     await tester.tap(find.text('Start'));
@@ -72,7 +72,7 @@ void main() {
     final devices = await openTempo(tester);
     await tester.tap(find.text('Start'));
     await settle(tester);
-    goTo(tester, '/tools/chords');
+    goTo(tester, '/practice/library');
     await tester.pump();
     expect(devices.speaker.loops.single.stop, isNull, reason: 'practise chords to the click');
 

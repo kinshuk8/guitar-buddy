@@ -105,7 +105,7 @@ class _NowNext extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('NOW', style: t.overline.copyWith(color: c.accent)),
+                  Text('Now', style: t.part.copyWith(color: c.accent)),
                   const SizedBox(height: Space.sm),
                   ChordSymbol(Chord.parse('Am'), size: 72),
                 ],
@@ -120,7 +120,7 @@ class _NowNext extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text('NEXT', style: t.overline),
+                  Text('Next', style: t.part),
                   const SizedBox(height: Space.sm),
                   ChordSymbol(Chord.parse('G/B'), size: 44, color: c.textSecondary),
                 ],
@@ -336,7 +336,7 @@ class _TypeSamples extends StatelessWidget {
         Text('Strum each string slowly and let it ring.', style: t.body),
         Text('Detection works best with one guitar in a quiet room.', style: t.caption),
         const SizedBox(height: Space.sm),
-        Text('CHORUS', style: t.overline),
+        Text('Chorus', style: t.part),
         const SizedBox(height: Space.sm),
         Text('110.00 Hz', style: t.readout),
       ],

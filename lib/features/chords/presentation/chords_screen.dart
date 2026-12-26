@@ -21,7 +21,7 @@ import 'package:go_router/go_router.dart';
 
 /// Opens a chord's detail page.
 void openChord(BuildContext context, ChordEntry entry) =>
-    unawaited(context.push('/tools/chords/chord?s=${Uri.encodeQueryComponent(entry.symbol)}'));
+    unawaited(context.push('/practice/library/chord?s=${Uri.encodeQueryComponent(entry.symbol)}'));
 
 /// Browse by root, search, favourites. One root at a time and only the
 /// everyday chords expanded, so the first view is eight cards, not eight
@@ -67,7 +67,7 @@ class _ChordsScreenState extends ConsumerState<ChordsScreen> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   ScreenHeader(
-                    title: 'Chord library',
+                    title: 'All chords',
                     onBack: () => context.pop(),
                     actions: const [TunerButton()],
                   ),
@@ -357,15 +357,12 @@ class _GroupHeader extends StatelessWidget {
         behavior: HitTestBehavior.opaque,
         onTap: toggle,
         child: Padding(
-          padding: const EdgeInsets.only(top: Space.xl, bottom: Space.md, left: Space.xs),
+          padding: const EdgeInsets.only(top: Space.xl, bottom: Space.md),
           child: Row(
             children: [
-              Text(group.label.toUpperCase(), style: text.overline),
+              Text(group.label, style: text.section),
               const SizedBox(width: Space.sm),
-              Text(
-                '$count',
-                style: text.overline.copyWith(color: c.textTertiary.withValues(alpha: 0.6)),
-              ),
+              Text('$count', style: text.caption.copyWith(color: c.textTertiary)),
               const Spacer(),
               if (toggle != null)
                 AnimatedRotation(

@@ -6,80 +6,103 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fretlight/core/design/theme.dart';
 import 'package:fretlight/core/design/tokens.dart';
 import 'package:fretlight/core/music/music.dart';
+import 'package:fretlight/core/painting/chord_diagram.dart';
 import 'package:fretlight/core/widgets/glass.dart';
+import 'package:fretlight/core/widgets/glass_controls.dart';
 import 'package:fretlight/core/widgets/music_text.dart';
 import 'package:fretlight/core/widgets/screen_header.dart';
 import 'package:fretlight/core/widgets/stage_buttons.dart';
+import 'package:fretlight/features/chords/application/chord_library_provider.dart';
 import 'package:fretlight/features/learn/application/progress_controller.dart';
 import 'package:fretlight/features/learn/domain/curriculum.dart';
 import 'package:fretlight/features/learn/domain/progress.dart';
+import 'package:fretlight/features/learn/presentation/course_neck.dart';
 import 'package:fretlight/features/learn/presentation/learn_widgets.dart';
 import 'package:fretlight/features/learn/presentation/lesson_screen.dart';
+import 'package:fretlight/features/onboarding/application/onboarding.dart';
+import 'package:fretlight/features/settings/application/appearance.dart';
 import 'package:fretlight/features/tuner/presentation/tuner_button.dart';
 import 'package:go_router/go_router.dart';
 
-/// Every lesson, in order: four stages from a first chord to barre shapes
-/// up the neck.
-class LessonsScreen extends ConsumerWidget {
-  const LessonsScreen({super.key});
+/// Where the app opens. One thing to do now, then the whole course as the
+/// neck of a guitar.
+class LearnScreen extends ConsumerStatefulWidget {
+  const LearnScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<LearnScreen> createState() => _LearnScreenState();
+}
+
+class _LearnScreenState extends ConsumerState<LearnScreen> {
+  /// Stages the player opened or closed by hand; the one they're on is open
+  /// by itself.
+  final _toggled = <int, bool>{};
+
+  @override
+  Widget build(BuildContext context) {
     final p = ref.watch(progressProvider);
+    final now = ref.watch(nowProvider)();
+    if (ref.watch(firstSessionPendingProvider)) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || !ref.read(firstSessionPendingProvider)) return;
+        ref.read(firstSessionPendingProvider.notifier).set(value: false);
+        openLesson(this.context, ref, firstSession);
+      });
+    }
+    final here = curriculum.indexOf(stageOf(p.next));
     return SafeArea(
       bottom: false,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(Space.gutter, Space.md, Space.gutter, 132),
         children: [
           ScreenHeader(
-            title: 'Lessons',
-            subtitle: '${p.totalStars} of ${allLessons.length * 3} stars',
-            onBack: () => context.pop(),
-            actions: const [TunerButton()],
+            title: 'Learn',
+            large: true,
+            actions: [
+              GlassIconButton(
+                icon: Icons.settings_outlined,
+                semantics: 'Settings',
+                onTap: () => context.push('/settings'),
+              ),
+              const TunerButton(),
+            ],
           ),
           const SizedBox(height: Space.lg),
           NextLessonCard(lesson: p.next, progress: p),
-          // One list item per unit, not per stage: only what's near the
-          // screen is built, so the 55-lesson list opens without a hitch.
+          TodayRow(progress: p, now: now),
+          // One list item per lesson: only what's near the screen is built,
+          // so the 55-lesson neck opens without a hitch.
           for (final (i, stage) in curriculum.indexed) ...[
-            const SizedBox(height: Space.xl),
-            _StageSection(index: i, stage: stage, progress: p),
-            for (final unit in stage.units) _UnitPanel(unit: unit, progress: p),
+            StageHeader(
+              index: i,
+              progress: p,
+              expanded: _toggled[i] ?? i == here,
+              onToggle: () => setState(() => _toggled[i] = !(_toggled[i] ?? i == here)),
+            ),
+            if (_toggled[i] ?? i == here) ...[
+              const SizedBox(height: Space.md),
+              ..._frets(stage, p),
+            ],
           ],
         ],
       ),
     );
   }
-}
 
-class _UnitPanel extends StatelessWidget {
-  const _UnitPanel({required this.unit, required this.progress});
-
-  final Unit unit;
-  final Progress progress;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.stage;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        const SizedBox(height: Space.md),
-        Text(unit.title.toUpperCase(), style: context.stageText.overline),
-        const SizedBox(height: Space.xs),
-        GlassPanel(
-          padding: EdgeInsets.zero,
-          child: Column(
-            children: [
-              for (final (i, lesson) in unit.lessons.indexed) ...[
-                if (i > 0) Divider(height: 1, color: c.glassBorder),
-                _LessonTile(lesson: lesson, progress: progress),
-              ],
-            ],
-          ),
-        ),
-      ],
-    );
+  static Iterable<Widget> _frets(Stage stage, Progress p) sync* {
+    var fret = 0;
+    for (final unit in stage.units) {
+      for (final (i, lesson) in unit.lessons.indexed) {
+        fret++;
+        yield LessonFret(
+          lesson: lesson,
+          fret: fret,
+          unit: i == 0 ? unit.title : null,
+          last: fret == stage.lessons.length,
+          progress: p,
+        );
+      }
+    }
   }
 }
 
@@ -99,11 +122,10 @@ class ProgressScreen extends ConsumerWidget {
           ScreenHeader(
             title: 'Your progress',
             onBack: () => context.pop(),
-            actions: [
-              StreakChip(days: p.streak(now)),
-              const TunerButton(),
-            ],
+            actions: const [TunerButton()],
           ),
+          const SizedBox(height: Space.lg),
+          TodayCard(progress: p, now: now),
           const SizedBox(height: Space.lg),
           LevelCard(progress: p),
           const SectionLabel('Skills'),
@@ -116,41 +138,6 @@ class ProgressScreen extends ConsumerWidget {
               onAction: () => openLesson(context, ref, p.next),
             ),
         ],
-      ),
-    );
-  }
-}
-
-class StreakChip extends StatelessWidget {
-  const StreakChip({required this.days, super.key});
-
-  final int days;
-
-  @override
-  Widget build(BuildContext context) {
-    final c = context.stage;
-    final t = context.stageText;
-    return Semantics(
-      container: true,
-      label: days == 0 ? 'No streak yet' : '$days day streak',
-      excludeSemantics: true,
-      child: GlassPanel(
-        padding: const EdgeInsets.symmetric(horizontal: Space.md, vertical: Space.sm),
-        child: Row(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              Icons.local_fire_department_rounded,
-              size: 20,
-              color: days > 0 ? Palette.lamp : c.textTertiary,
-            ),
-            const SizedBox(width: Space.xs),
-            Text(
-              '$days',
-              style: t.label.copyWith(fontFeatures: const [FontFeature.tabularFigures()]),
-            ),
-          ],
-        ),
       ),
     );
   }
@@ -181,12 +168,9 @@ class LevelCard extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(p.rank, style: t.heading),
+                Text('${p.rank}, level ${p.level}', style: t.heading),
                 const SizedBox(height: 2),
-                Text(
-                  'Level ${p.level} · ${p.xp} XP · $toNext to level ${p.level + 1}',
-                  style: t.caption,
-                ),
+                Text('${p.xp} XP, $toNext more for level ${p.level + 1}', style: t.caption),
                 const SizedBox(height: Space.sm),
                 Row(
                   children: [
@@ -207,6 +191,44 @@ class LevelCard extends StatelessWidget {
   }
 }
 
+/// Today's practice in one line, on Learn. Tap for the rest.
+class TodayRow extends StatelessWidget {
+  const TodayRow({required this.progress, required this.now, super.key});
+
+  final Progress progress;
+  final DateTime now;
+
+  @override
+  Widget build(BuildContext context) {
+    final c = context.stage;
+    final minutes = progress.minutesOn(now);
+    final goal = progress.dailyGoalMinutes;
+    final met = minutes >= goal;
+    return NavRow(
+      leading: ProgressRing(
+        value: progress.goalProgress(now),
+        size: 32,
+        stroke: 4,
+        child: met ? Icon(Icons.check_rounded, size: 16, color: c.inTune) : const SizedBox(),
+      ),
+      title: met ? 'Today’s practice is done' : '$minutes of $goal minutes today',
+      detail: streakLine(progress.streak(now)),
+      semantics:
+          'Your progress. $minutes of $goal minutes practised today. '
+          '${streakLine(progress.streak(now))}',
+      last: true,
+      onTap: () => context.push('/learn/progress'),
+    );
+  }
+}
+
+String streakLine(int days) => switch (days) {
+  0 => 'Play today to start a streak',
+  1 => 'One day in a row',
+  _ => '$days days in a row',
+};
+
+/// Today's practice against the goal, and where to change the goal.
 class TodayCard extends ConsumerWidget {
   const TodayCard({required this.progress, required this.now, super.key});
 
@@ -220,64 +242,39 @@ class TodayCard extends ConsumerWidget {
     final minutes = progress.minutesOn(now);
     final goal = progress.dailyGoalMinutes;
     final met = minutes >= goal;
-    return GlassPanel(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          Row(
+    return Row(
+      children: [
+        Semantics(
+          label: '$minutes of $goal minutes practised today',
+          excludeSemantics: true,
+          child: ProgressRing(
+            value: progress.goalProgress(now),
+            size: 60,
+            child: met
+                ? Icon(Icons.check_rounded, color: c.inTune)
+                : Text('$minutes', style: t.heading),
+          ),
+        ),
+        const SizedBox(width: Space.lg),
+        Expanded(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Semantics(
-                label: '$minutes of $goal minutes practised today',
-                excludeSemantics: true,
-                child: ProgressRing(
-                  value: progress.goalProgress(now),
-                  child: met
-                      ? Icon(Icons.check_rounded, color: c.inTune)
-                      : Text('$minutes', style: t.heading),
-                ),
+              Text(
+                met ? 'Today’s practice is done' : '$minutes of $goal minutes today',
+                style: t.heading,
               ),
-              const SizedBox(width: Space.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text('Today', style: t.overline),
-                    const SizedBox(height: 2),
-                    Text(
-                      met ? 'Daily goal reached' : '$minutes of $goal minutes',
-                      style: t.heading,
-                    ),
-                    GestureDetector(
-                      onTap: () => _pickGoal(context, ref),
-                      child: Text(
-                        'Change goal',
-                        style: t.caption.copyWith(
-                          color: c.textTertiary,
-                          decoration: TextDecoration.underline,
-                          decorationColor: c.textTertiary,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
+              Text(streakLine(progress.streak(now)), style: t.caption),
             ],
           ),
-          const SizedBox(height: Space.lg),
-          StageButton(
-            label: 'Daily chord workout',
-            icon: Icons.fitness_center_rounded,
-            expand: true,
-            onPressed: () => openLesson(context, ref, dailyWorkout(progress)),
-          ),
-          const SizedBox(height: Space.xs),
-          Text(
-            'Your weakest chords: ${progress.chordsToWork().take(3).join(', ')}',
-            style: t.caption.copyWith(color: c.textTertiary),
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
+        ),
+        const SizedBox(width: Space.sm),
+        GlassPill(
+          label: 'Goal',
+          semantics: 'Change your daily goal',
+          onTap: () => _pickGoal(context, ref),
+        ),
+      ],
     );
   }
 
@@ -318,6 +315,7 @@ class TodayCard extends ConsumerWidget {
   }
 }
 
+/// The one thing to do now.
 class NextLessonCard extends ConsumerWidget {
   const NextLessonCard({required this.lesson, required this.progress, super.key});
 
@@ -327,40 +325,60 @@ class NextLessonCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final t = context.stageText;
-    final c = context.stage;
     final stage = stageOf(lesson);
     final replay = progress.completed(lesson);
+    final chord = lesson.chords.firstOrNull;
+    final voicing = chord == null
+        ? null
+        : ref.watch(chordLibraryProvider).value?.byChord(Chord.parse(chord))?.voicings.first;
+    final leftHanded = ref.watch(appearanceProvider.select((a) => a.leftHanded));
+    void open() => openLesson(context, ref, lesson);
     return Semantics(
       button: true,
       label: '${replay ? 'Improve' : 'Up next'}: ${lesson.title}, ${stage.title}',
       excludeSemantics: true,
       child: GestureDetector(
-        onTap: () => openLesson(context, ref, lesson),
+        onTap: open,
         child: GlassPanel(
-          child: Row(
+          padding: const EdgeInsets.all(Space.gutter),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Container(
-                width: 48,
-                height: 48,
-                decoration: BoxDecoration(color: c.primaryFill, shape: BoxShape.circle),
-                child: Icon(Icons.play_arrow_rounded, color: c.onPrimary, size: 30),
-              ),
-              const SizedBox(width: Space.lg),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(replay ? 'IMPROVE' : 'UP NEXT', style: t.overline),
-                    const SizedBox(height: 2),
-                    Text(lesson.title, style: t.heading),
-                    Text(
-                      '${stage.title} · ${lesson.skill.label}',
-                      style: t.caption.copyWith(color: c.textTertiary),
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(lesson.title, style: t.title.copyWith(fontSize: 26)),
+                        const SizedBox(height: Space.xs),
+                        Text(
+                          replay ? 'Play it again for more stars.' : lesson.about,
+                          style: t.bodySecondary,
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (voicing != null && !context.tight) ...[
+                    const SizedBox(width: Space.lg),
+                    SizedBox(
+                      width: 72,
+                      child: ChordDiagram(voicing: voicing, compact: true, leftHanded: leftHanded),
                     ),
                   ],
-                ),
+                ],
               ),
-              Icon(Icons.chevron_right_rounded, color: c.textTertiary),
+              const SizedBox(height: Space.lg),
+              StageButton(
+                label: replay
+                    ? 'Play again'
+                    : progress.totalStars == 0
+                    ? 'Start your first lesson'
+                    : 'Start next lesson',
+                expand: true,
+                onPressed: open,
+              ),
             ],
           ),
         ),
@@ -428,7 +446,7 @@ class ChordMasteryPanel extends StatelessWidget {
     }.toList()..sort((a, b) => progress.mastery(b).compareTo(progress.mastery(a)));
     final races = [
       for (final MapEntry(:key, :value) in progress.skills.entries)
-        if (key.startsWith('race:')) (key.substring(5).replaceAll('|', ' ↔ '), value),
+        if (key.startsWith('race:')) (key.substring(5).replaceAll('|', ' and '), value),
     ]..sort((a, b) => b.$2.compareTo(a.$2));
     if (known.isEmpty) return const SizedBox.shrink();
     return Column(
@@ -459,7 +477,7 @@ class ChordMasteryPanel extends StatelessWidget {
               ),
               if (races.isNotEmpty) ...[
                 const SizedBox(height: Space.lg),
-                Text('CHANGES A MINUTE, YOUR BEST', style: t.overline),
+                Text('Your best changes a minute', style: t.part),
                 const SizedBox(height: Space.xs),
                 for (final (pair, best) in races.take(5))
                   Padding(
@@ -482,136 +500,6 @@ class ChordMasteryPanel extends StatelessWidget {
           ),
         ),
       ],
-    );
-  }
-}
-
-class _StageSection extends ConsumerWidget {
-  const _StageSection({required this.index, required this.stage, required this.progress});
-
-  final int index;
-  final Stage stage;
-  final Progress progress;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.stageText;
-    final c = context.stage;
-    final open = index <= progress.openStage;
-    final stars = stage.lessons.fold(0, (s, l) => s + progress.starsOf(l.id));
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Row(
-          crossAxisAlignment: CrossAxisAlignment.end,
-          children: [
-            Expanded(
-              child: Semantics(
-                header: true,
-                child: Text(
-                  stage.title,
-                  style: t.title.copyWith(color: open ? null : c.textTertiary),
-                ),
-              ),
-            ),
-            const Icon(Icons.star_rounded, size: 16, color: Palette.lamp),
-            const SizedBox(width: 2),
-            Text('$stars / ${stage.lessons.length * 3}', style: t.caption),
-          ],
-        ),
-        const SizedBox(height: 2),
-        Text(stage.about, style: t.caption.copyWith(color: c.textTertiary)),
-        if (!open) ...[
-          const SizedBox(height: Space.md),
-          StageButton.glass(
-            label: 'I can already play this: start here',
-            icon: Icons.lock_open_rounded,
-            expand: true,
-            onPressed: () => _confirmJump(context, ref),
-          ),
-        ],
-      ],
-    );
-  }
-
-  void _confirmJump(BuildContext context, WidgetRef ref) {
-    unawaited(
-      showGlassSheet<void>(
-        context,
-        builder: (sheet) {
-          final t = sheet.stageText;
-          return Padding(
-            padding: const EdgeInsets.fromLTRB(Space.gutter, Space.lg, Space.gutter, Space.xl),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Text('Start at ${stage.title}?', style: t.title),
-                const SizedBox(height: Space.sm),
-                Text(
-                  'Opens ${stage.title} without finishing the stages before it. They stay open too, '
-                  'so you can go back for their stars any time.',
-                  style: t.body,
-                ),
-                const SizedBox(height: Space.lg),
-                StageButton(
-                  label: 'Start at ${stage.title}',
-                  expand: true,
-                  onPressed: () {
-                    ref.read(progressProvider.notifier).jumpTo(index);
-                    Navigator.of(sheet).pop();
-                  },
-                ),
-              ],
-            ),
-          );
-        },
-      ),
-    );
-  }
-}
-
-class _LessonTile extends ConsumerWidget {
-  const _LessonTile({required this.lesson, required this.progress});
-
-  final Lesson lesson;
-  final Progress progress;
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final t = context.stageText;
-    final c = context.stage;
-    final unlocked = progress.unlocked(lesson);
-    final stars = progress.starsOf(lesson.id);
-    return Semantics(
-      button: unlocked,
-      label: '${lesson.title}. ${lesson.skill.label}. ${unlocked ? '$stars of 3 stars' : 'Locked'}',
-      excludeSemantics: true,
-      child: InkWell(
-        onTap: unlocked
-            ? () => openLesson(context, ref, lesson)
-            : () => unawaited(HapticFeedback.selectionClick()),
-        child: Padding(
-          padding: const EdgeInsets.symmetric(horizontal: Space.lg, vertical: Space.md),
-          child: Row(
-            children: [
-              Icon(
-                unlocked ? skillIcon(lesson.skill) : Icons.lock_outline_rounded,
-                size: 20,
-                color: unlocked ? c.textSecondary : c.textTertiary,
-              ),
-              const SizedBox(width: Space.md),
-              Expanded(
-                child: Text(
-                  lesson.title,
-                  style: t.label.copyWith(color: unlocked ? c.textPrimary : c.textTertiary),
-                ),
-              ),
-              if (unlocked) StarRow(stars, size: 15),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

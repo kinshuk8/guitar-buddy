@@ -1,0 +1,34 @@
+{title: Slow Tide}
+{subtitle: A first guided lesson}
+{artist: Original exercise for Fretlight}
+{key: Am}
+{time: 4/4}
+{tempo: 76}
+{meta: public_domain Original exercise written for Fretlight in 2026; not a transcription. Free to use with the app.}
+{meta: source Written for this app.}
+{meta: arrangement Two chords, Am and C, that share two fingers: only the ring finger moves.}
+
+# x_fretlight_ lines are Fretlight's own; other ChordPro apps skip them.
+#   strum: one bar in equal slots. D down, U up, - keep your hand moving.
+#   tab:   string/fret:length per bar. String 1 is high e. w h q e, "." dotted, r rest.
+
+{start_of_verse: Part A}
+{x_fretlight_strum: D D D D}
+{x_fretlight_tab: 3/2:q 2/1:q 1/0:h | 2/1:q 3/2:q 3/2:h | 3/0:q 2/1:q 1/0:h | 2/3:q 2/1:q 2/1:h}
+[Am]Slow tide, [Am]come in,
+[C]Slow tide, [C]go out.
+{end_of_verse}
+
+{start_of_chorus: Part B}
+{x_fretlight_strum: D - D U D - D U}
+{x_fretlight_tab: 1/0:e 1/0:e 2/1:q 3/2:h | 1/0:e 1/0:e 2/3:q 2/1:h | 3/2:q 2/1:q 2/3:q 1/0:q | 2/1:h. r:q}
+[Am]Two stay down and [C]one goes far,
+[Am]One comes home to [C]where we are.
+{end_of_chorus}
+
+{start_of_outro: Ending}
+{x_fretlight_strum: D - D - D - - -}
+{x_fretlight_tab: 1/0:q 2/1:q 3/2:h | 3/0:q 2/1:q 2/1:h | 1/0:q 2/3:q 2/1:h | 3/2:w}
+[Am]Slow tide, [C]slow tide,
+[Am]Come on [Am]home.
+{end_of_outro}

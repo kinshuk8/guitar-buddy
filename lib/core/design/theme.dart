@@ -20,6 +20,11 @@ final class StageTheme extends ThemeExtension<StageTheme> {
 extension StageContext on BuildContext {
   StageColors get stage => Theme.of(this).extension<StageTheme>()!.colors;
   StageText get stageText => StageText(stage);
+
+  /// Little room for words: a narrow phone, or text made larger. Things that
+  /// sit side by side stack, and buttons with a known icon drop their label.
+  bool get tight =>
+      MediaQuery.sizeOf(this).width < 350 || MediaQuery.textScalerOf(this).scale(16) > 20;
 }
 
 /// Text styles derived from the type scale and current colours.
@@ -82,9 +87,12 @@ final class StageText {
   TextStyle get label => style(TypeScale.label, weight: 500, color: c.textPrimary, height: 1.2);
   TextStyle get caption => style(TypeScale.caption, weight: 400, color: c.textSecondary);
 
-  /// Quiet spaced section label (VERSE, CHORUS).
-  TextStyle get overline =>
-      style(TypeScale.micro, weight: 600, color: c.textTertiary, tracking: 0.12, height: 1.2);
+  /// Names a group of things on a page: Drills, Tools, Your songs.
+  TextStyle get section =>
+      style(TypeScale.section, weight: 650, color: c.textPrimary, tracking: -0.015, height: 1.2);
+
+  /// Names a part of something: Verse, Chorus, Now, Next.
+  TextStyle get part => style(TypeScale.caption, weight: 600, color: c.textSecondary, height: 1.2);
 }
 
 abstract final class StageThemeData {

@@ -29,17 +29,40 @@ Future<void> openAmazingGrace(WidgetTester tester) async {
   await tester.pumpAndSettle();
 }
 
+Future<void> openOptions(WidgetTester tester, {bool more = false}) async {
+  // Not pumpAndSettle: a playing song never settles.
+  Future<void> wait() async {
+    for (var i = 0; i < 5; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+  }
+
+  await tester.tap(find.text('Options'));
+  await wait();
+  if (!more) return;
+  await tester.tap(find.text('More options'));
+  await wait();
+}
+
+/// Closes the sheet by tapping above it.
+Future<void> closeSheet(WidgetTester tester) async {
+  await tester.tapAt(const Offset(200, 60));
+  for (var i = 0; i < 5; i++) {
+    await tester.pump(const Duration(milliseconds: 100));
+  }
+}
+
 void main() {
   testWidgets('lists the starter songs; a song opens with key, tempo and chords', (tester) async {
     await openSongs(tester);
-    expect(find.text('Starter songs'.toUpperCase()), findsOneWidget);
+    expect(find.text('Traditional songs'), findsOneWidget);
     expect(find.bySemanticsLabel(RegExp('^Amazing Grace, John Newton')), findsOneWidget);
 
     await openAmazingGrace(tester);
     expect(find.text('Amazing Grace'), findsOneWidget);
-    expect(find.text('Key G · 80 BPM'), findsOneWidget);
-    expect(find.text('NOW'), findsOneWidget);
-    expect(find.text('NEXT'), findsOneWidget);
+    expect(find.text('Key of G'), findsOneWidget);
+    expect(find.text('Now'), findsOneWidget);
+    expect(find.text('Next'), findsOneWidget);
     // Chords sit above their syllables, spoken as one line.
     expect(
       find.bySemanticsLabel('Amazing grace, how sweet the sound. Chords: G, G, G7, C'),
@@ -52,7 +75,9 @@ void main() {
     await openAmazingGrace(tester);
     expect(find.bySemanticsLabel(RegExp('^G major')), findsWidgets);
     // Without the guitar part the song runs on its own clock.
-    await tester.tap(find.bySemanticsLabel('Mute the guitar part'));
+    await openOptions(tester);
+    await tester.tap(find.byType(Switch));
+    await closeSheet(tester);
     await tester.pump();
 
     await tester.tap(find.bySemanticsLabel('Play'));
@@ -77,33 +102,32 @@ void main() {
   testWidgets('a section can be looped; tapping a line jumps to it', (tester) async {
     await openSongs(tester);
     await openAmazingGrace(tester);
-    final verse2 = find.bySemanticsLabel(RegExp('^Verse 2. Tap to loop'));
+    final verse2 = find.bySemanticsLabel(RegExp('^Verse 2. Tap to repeat'));
     // Bring it clear of the floating dock before tapping.
     await tester.runAsync(() => Scrollable.ensureVisible(tester.element(verse2)));
     await tester.pumpAndSettle();
     await tester.tap(verse2);
     await tester.pumpAndSettle();
-    expect(find.text('Looping Verse 2'), findsOneWidget);
-    await tester.tap(find.text('Looping Verse 2'));
+    expect(find.text('Repeating Verse 2'), findsOneWidget);
+    await tester.tap(find.text('Repeating Verse 2'));
     await tester.pumpAndSettle();
-    expect(find.text('Looping Verse 2'), findsNothing);
+    expect(find.text('Repeating Verse 2'), findsNothing);
   });
 
   testWidgets('capo and transpose change the shapes shown, and are remembered', (tester) async {
     final store = LocalStore.memory();
     await openSongs(tester, store: store);
     await openAmazingGrace(tester);
-    await tester.tap(find.bySemanticsLabel('Key, capo and tempo'));
+    await openOptions(tester, more: true);
+    await tester.tap(find.bySemanticsLabel('Capo up'));
     await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('More Capo'));
-    await tester.pumpAndSettle();
-    await tester.tap(find.bySemanticsLabel('More Transpose'));
-    await tester.tap(find.bySemanticsLabel('More Transpose'));
+    await tester.tap(find.bySemanticsLabel('Key up'));
+    await tester.tap(find.bySemanticsLabel('Key up'));
     await tester.pumpAndSettle();
     await tester.tapAt(const Offset(200, 100)); // close the sheet
     await tester.pumpAndSettle();
     // Sounding key A (G + 2); with a capo on 1 the shapes are G# shapes.
-    expect(find.text('Key A · Capo 1 · 80 BPM'), findsOneWidget);
+    expect(find.text('Key of A, capo on fret 1'), findsOneWidget);
     expect(store.setting('song.amazing_grace'), '2,1,');
   });
 
@@ -115,7 +139,7 @@ void main() {
     expect(find.text('Save and open'), findsOneWidget);
     await tester.enterText(find.byType(TextField), '{title: My Tune}\n{key: C}\n[C]Hello [G]there');
     await tester.pumpAndSettle();
-    expect(find.text('My Tune · 2 chords'), findsOneWidget);
+    expect(find.text('My Tune, 2 chords'), findsOneWidget);
     await tester.tap(find.text('Save and open'));
     await tester.pumpAndSettle();
     expect(find.text('My Tune'), findsOneWidget);
@@ -150,7 +174,9 @@ void main() {
     expect(find.bySemanticsLabel(RegExp('^G dominant 7th')), findsOneWidget);
 
     // Muting stops the part but keeps the song going.
-    await tester.tap(find.bySemanticsLabel('Mute the guitar part'));
+    await openOptions(tester);
+    await tester.tap(find.byType(Switch));
+    await closeSheet(tester);
     await tester.pump();
     expect(part.stop, isNotNull);
     expect(find.bySemanticsLabel('Pause'), findsOneWidget);
@@ -158,17 +184,21 @@ void main() {
     await tester.pump();
   });
 
-  testWidgets('the tempo slider in the dock sets the tempo and remembers it', (tester) async {
+  testWidgets('speed is set in Options, in words or exactly, and remembered', (tester) async {
     final store = LocalStore.memory();
     await openSongs(tester, store: store);
     await openAmazingGrace(tester);
-    expect(find.text('80 BPM'), findsOneWidget, reason: 'tempo shown beside its slider');
-    // Drag the tempo slider right.
-    await tester.drag(find.byType(Slider).last, const Offset(60, 0));
+    await openOptions(tester);
+    expect(find.text('Key'), findsNothing, reason: 'the technical ones wait behind More options');
+    await tester.tap(find.text('Slow'));
     await tester.pumpAndSettle();
-    final saved = store.setting('song.amazing_grace')!.split(',').last;
-    expect(int.parse(saved), greaterThan(80));
-    expect(find.textContaining('$saved BPM'), findsWidgets);
+    expect(store.setting('song.amazing_grace'), endsWith(',48'));
+    await tester.tap(find.text('More options'));
+    await tester.pumpAndSettle();
+    expect(find.text('48 BPM'), findsOneWidget);
+    await tester.tap(find.bySemanticsLabel('Exact speed up'));
+    await tester.pumpAndSettle();
+    expect(store.setting('song.amazing_grace'), endsWith(',52'));
   });
 
   testWidgets('writing a song with the editor buttons: section, chords, words', (tester) async {

@@ -19,7 +19,7 @@ Future<TestDevices> openChords(WidgetTester tester, {LocalStore? store}) async {
   final devices = TestDevices(store: store, library: library);
   await tester.pumpWidget(devices.app());
   await tester.pump();
-  goTo(tester, '/tools/chords');
+  goTo(tester, '/practice/library');
   await tester.pumpAndSettle();
   return devices;
 }
@@ -47,7 +47,7 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
     expect(store.customChords.values.single.frets, [null, 2, 2, 0, 0, 0]);
-    expect(find.text('YOUR CHORDS'), findsOneWidget);
+    expect(find.text('Your chords'), findsOneWidget);
   });
 
   testWidgets('a chord page offers practice: alone, or switching with another', (tester) async {

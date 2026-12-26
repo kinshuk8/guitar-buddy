@@ -1,15 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fretlight/core/audio/dsp/strum_listener.dart';
 import 'package:fretlight/core/design/theme.dart';
 import 'package:fretlight/core/design/tokens.dart';
 
 /// The microphone's current level and the level that counts as playing.
 @immutable
 final class MicLevel {
-  const MicLevel(this.db, this.gateDb);
+  const MicLevel(this.db, this.gateDb, {this.health});
 
   final double db;
   final double gateDb;
+
+  /// The signal's condition, on screens that follow strumming.
+  final InputHealth? health;
 
   bool get hearing => db >= gateDb;
 }
@@ -25,11 +29,11 @@ final class MicLevelController extends Notifier<MicLevel?> {
   MicLevel? build() => null;
 
   /// Throttled to ~15 updates a second: plenty for a meter, cheap for the UI.
-  void report(double db, double gateDb) {
+  void report(double db, double gateDb, {InputHealth? health}) {
     final now = DateTime.now();
     if (now.difference(_last) < const Duration(milliseconds: 66)) return;
     _last = now;
-    state = MicLevel(db, gateDb);
+    state = MicLevel(db, gateDb, health: health);
   }
 
   void clear() => state = null;
@@ -50,9 +54,20 @@ class MicLevelMeter extends ConsumerWidget {
     final t = context.stageText;
     if (level == null) return const SizedBox(height: 18);
     double frac(double db) => ((db - _minDb) / (_maxDb - _minDb)).clamp(0.0, 1.0);
-    final hearing = level.hearing;
+    // Strums are brief: go by whether they're being heard, not this instant.
+    final hearing = level.health == null ? level.hearing : level.health == InputHealth.hearing;
+    final (label, trouble) = switch (level.health) {
+      InputHealth.noSignal => ('No sound from the microphone', true),
+      InputHealth.clipping => ('Too loud: move the phone back a little', true),
+      InputHealth.tooQuiet => ('Very quiet: move the phone closer', true),
+      _ => (hearing ? 'Hearing you' : 'Waiting for sound', false),
+    };
     return Semantics(
-      label: hearing ? 'Microphone hears you' : 'Microphone is waiting for sound',
+      label: trouble
+          ? label
+          : hearing
+          ? 'Microphone hears you'
+          : 'Microphone is waiting for sound',
       liveRegion: false,
       excludeSemantics: true,
       child: Row(
@@ -97,9 +112,14 @@ class MicLevelMeter extends ConsumerWidget {
             ),
           ),
           const SizedBox(width: Space.xs + 2),
-          Text(
-            hearing ? 'Hearing you' : 'Waiting for sound',
-            style: t.caption.copyWith(color: c.textTertiary, fontSize: TypeScale.micro),
+          Flexible(
+            child: Text(
+              label,
+              style: t.caption.copyWith(
+                color: trouble ? c.sharp : c.textTertiary,
+                fontSize: TypeScale.micro,
+              ),
+            ),
           ),
         ],
       ),

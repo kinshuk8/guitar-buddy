@@ -235,7 +235,7 @@ class _AdvancedSheet extends ConsumerWidget {
         const _SheetTitle('Advanced'),
         Padding(
           padding: const EdgeInsets.fromLTRB(Space.gutter, 0, Space.gutter, Space.sm),
-          child: Text('REFERENCE PITCH', style: t.overline),
+          child: Text('Reference pitch', style: t.part),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.gutter),
@@ -290,7 +290,7 @@ class _AdvancedSheet extends ConsumerWidget {
           ),
         Padding(
           padding: const EdgeInsets.fromLTRB(Space.gutter, Space.lg, Space.gutter, Space.sm),
-          child: Text('YOUR OWN TUNING', style: t.overline),
+          child: Text('Your own tuning', style: t.part),
         ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: Space.gutter),

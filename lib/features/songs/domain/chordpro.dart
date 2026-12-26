@@ -7,6 +7,10 @@ import 'package:meta/meta.dart';
 /// `{capo}` `{comment}` `{meta: name value}` and their short forms;
 /// verse / chorus / bridge environments (with optional labels); `{chorus}`
 /// to repeat the last chorus; inline `[chords]`; `#` comment lines.
+/// Fretlight's own `{x_fretlight_strum}`, `{x_fretlight_suggested_strum}` and
+/// `{x_fretlight_tab}` carry what
+/// ChordPro has no way to say (see lesson_content.dart); other apps skip
+/// them, as the format asks. `{start_of_tab}` blocks are kept as written.
 /// Anything else is kept as a warning, never a failure: a sheet that
 /// imports with an unknown directive should still be playable.
 @immutable
@@ -22,6 +26,8 @@ final class Song {
     this.capo = 0,
     this.meta = const {},
     this.warnings = const [],
+    this.strum,
+    this.suggestedStrum,
   });
 
   final String title;
@@ -33,6 +39,13 @@ final class Song {
   final int capo;
   final Map<String, List<String>> meta;
   final List<SongSection> sections;
+
+  /// The strum pattern for sections without their own, as written.
+  final String? strum;
+
+  /// A pattern that suits the song but isn't part of it, for sections with
+  /// no pattern of their own. Always shown as a suggestion.
+  final String? suggestedStrum;
 
   /// Things the parser skipped or couldn't read, for the import screen.
   final List<String> warnings;
@@ -51,11 +64,18 @@ final class Song {
   }
 }
 
-enum SectionKind { verse, chorus, bridge, intro, outro, other }
+enum SectionKind { verse, chorus, bridge, intro, outro, tab, other }
 
 @immutable
 final class SongSection {
-  const SongSection({required this.kind, required this.lines, this.label, this.repeat = false});
+  const SongSection({
+    required this.kind,
+    required this.lines,
+    this.label,
+    this.repeat = false,
+    this.strum,
+    this.tab,
+  });
 
   final SectionKind kind;
 
@@ -66,6 +86,11 @@ final class SongSection {
   /// A `{chorus}` reference: the same chorus again.
   final bool repeat;
 
+  /// This section's strum pattern and melody, as written; null if the
+  /// sheet has none.
+  final String? strum;
+  final String? tab;
+
   String get displayLabel =>
       label ??
       switch (kind) {
@@ -74,6 +99,7 @@ final class SongSection {
         SectionKind.bridge => 'Bridge',
         SectionKind.intro => 'Intro',
         SectionKind.outro => 'Outro',
+        SectionKind.tab => 'Tab',
         SectionKind.other => '',
       };
 }
@@ -129,6 +155,10 @@ final class ChordProParser {
     String? label;
     var lines = <SongLine>[];
     var inEnv = false;
+    String? songStrum;
+    String? suggestedStrum;
+    String? strum;
+    String? tab;
 
     void flush() {
       // Trim blank lines at the edges of a section.
@@ -139,13 +169,21 @@ final class ChordProParser {
         lines.removeLast();
       }
       if (lines.isNotEmpty) {
-        final s = SongSection(kind: kind, label: label, lines: List.unmodifiable(lines));
+        final s = SongSection(
+          kind: kind,
+          label: label,
+          lines: List.unmodifiable(lines),
+          strum: strum,
+          tab: tab,
+        );
         sections.add(s);
         if (kind == SectionKind.chorus) lastChorus = s;
       }
       lines = [];
       kind = SectionKind.other;
       label = null;
+      strum = null;
+      tab = null;
     }
 
     void begin(SectionKind k, String? l) {
@@ -202,9 +240,12 @@ final class ChordProParser {
             begin(SectionKind.intro, value);
           case 'start_of_outro':
             begin(SectionKind.outro, value);
+          case 'start_of_tab' || 'sot':
+            begin(SectionKind.tab, value);
           case final n when n.startsWith('start_of_'):
             begin(SectionKind.other, value.isEmpty ? _titleCase(n.substring(9)) : value);
-          case final n when n.startsWith('end_of_') || const {'eov', 'eoc', 'eob'}.contains(n):
+          case final n
+              when n.startsWith('end_of_') || const {'eov', 'eoc', 'eob', 'eot'}.contains(n):
             flush();
             inEnv = false;
           case 'chorus':
@@ -219,9 +260,22 @@ final class ChordProParser {
                   label: value.isEmpty ? c.label : value,
                   lines: c.lines,
                   repeat: true,
+                  strum: c.strum,
+                  tab: c.tab,
                 ),
               );
             }
+          case 'x_fretlight_strum':
+            if (inEnv) {
+              strum = value;
+            } else {
+              songStrum = value;
+            }
+          case 'x_fretlight_suggested_strum':
+            suggestedStrum = value;
+          case 'x_fretlight_tab':
+            // Long parts can be split over several lines.
+            tab = tab == null ? value : '$tab | $value';
           case final n when n.startsWith('x_'):
             break; // Custom extensions: ignored by design.
           default:
@@ -234,7 +288,12 @@ final class ChordProParser {
         flush();
         continue;
       }
-      lines.add(_parseLyricLine(line, warnings, i + 1));
+      // Tab drawn with characters: keep every one, chords aren't parsed.
+      lines.add(
+        kind == SectionKind.tab
+            ? SongLine([LineSegment(text: line)])
+            : _parseLyricLine(line, warnings, i + 1),
+      );
     }
     flush();
 
@@ -249,6 +308,8 @@ final class ChordProParser {
       meta: Map.unmodifiable(meta),
       sections: List.unmodifiable(sections),
       warnings: List.unmodifiable(warnings),
+      strum: songStrum,
+      suggestedStrum: suggestedStrum,
     );
   }
 

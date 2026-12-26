@@ -22,11 +22,11 @@ Widget _host({required ThemeData theme, bool reducedMotion = false}) => TestDevi
 );
 
 void main() {
-  testWidgets('app boots into Home, in a shell with four labelled tabs', (tester) async {
+  testWidgets('app boots into Learn, in a shell with three labelled tabs', (tester) async {
     await tester.pumpWidget(TestDevices().app());
     await tester.pumpAndSettle();
     // Every tab shows its name on screen, not only to screen readers.
-    for (final label in ['Home', 'Practice', 'Songs', 'Tools']) {
+    for (final label in ['Learn', 'Songs', 'Practice']) {
       expect(
         find.descendant(of: find.byType(StageNavBar), matching: find.bySemanticsLabel(label)),
         findsOneWidget,
@@ -34,7 +34,7 @@ void main() {
       );
       expect(find.text(label), findsWidgets, reason: label);
     }
-    expect(find.text('Continue where you left off'.toUpperCase()), findsOneWidget);
+    expect(find.text('Start your first lesson'), findsOneWidget);
     // The gallery is a debug-only route (linked from the bottom of Songs).
     final container = ProviderScope.containerOf(tester.element(find.byType(Scaffold).first));
     unawaited(container.read(routerProvider).push('/gallery'));
@@ -51,7 +51,7 @@ void main() {
       await tester.pumpAndSettle();
       // Scroll the whole page to build every section.
       await tester.dragUntilVisible(
-        find.text('COLOUR'),
+        find.text('Colour'),
         find.byType(Scrollable).first,
         const Offset(0, -400),
       );

@@ -6,6 +6,7 @@
 {meta: public_domain Words by Robert Burns, 1788; traditional Scottish melody.}
 {meta: source Burns's text as printed in The Scots Musical Museum, 1796.}
 {meta: arrangement Original chord arrangement for Fretlight}
+{x_fretlight_suggested_strum: D - D U - U D U}
 
 {start_of_verse}
 Should [G]auld acquaintance [D]be forgot,
