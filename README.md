@@ -10,7 +10,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/kinshuk8/guitar-buddy/releases/latest"><img src="https://img.shields.io/badge/Download_for_Android-APK-2f6f62?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
+  <a href="https://github.com/kinshuk8/guitar-buddy/releases"><img src="https://img.shields.io/badge/Download_for_Android-APK-2f6f62?style=for-the-badge&logo=android&logoColor=white" alt="Download for Android"></a>
 </p>
 
 <p align="center">
@@ -115,7 +115,7 @@ stored. Your progress, songs and settings stay on the phone.
 
 ## Download
 
-1. Open the [latest release](https://github.com/kinshuk8/guitar-buddy/releases/latest) and download an APK. `arm64-v8a` suits most current phones; `universal` works on any.
+1. Open the [releases page](https://github.com/kinshuk8/guitar-buddy/releases) and download an APK from the newest release. `arm64-v8a` suits most current phones; `universal` works on any.
 2. Open the file on your phone and allow installation from your browser or file manager when Android asks.
 3. Allow microphone access when the app first listens.
 
