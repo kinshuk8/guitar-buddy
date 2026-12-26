@@ -37,7 +37,7 @@ final onboardingProvider = NotifierProvider<Onboarding, bool>(Onboarding.new);
 
 final class Onboarding extends Notifier<bool> {
   static const doneKey = 'onboarding.done';
-  static const levelKey = 'onboarding.level';
+  static const levelKey = ProgressController.levelKey;
 
   @override
   bool build() {
@@ -63,6 +63,7 @@ final class Onboarding extends Notifier<bool> {
         case Experience.returning:
           ref.read(progressProvider.notifier).jumpTo(1);
         case Experience.experienced:
+          // The saved answer itself opens every lesson; this shows it at once.
           ref.read(progressProvider.notifier).jumpTo(curriculum.length - 1);
       }
     }

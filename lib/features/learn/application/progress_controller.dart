@@ -15,6 +15,12 @@ final progressProvider = NotifierProvider<ProgressController, Progress>(Progress
 /// works out what each one earned.
 final class ProgressController extends Notifier<Progress> {
   static const _jumpKey = 'learn.jumpedTo';
+
+  /// What the player said at first launch about how much they've played.
+  static const levelKey = 'onboarding.level';
+
+  /// The [levelKey] answer that opens every lesson.
+  static const experiencedLevel = 'experienced';
   static const _goalKey = 'learn.goalMinutes';
   static const goals = [5, 10, 15, 20, 30];
 
@@ -42,6 +48,7 @@ final class ProgressController extends Notifier<Progress> {
     },
     skills: _store.skills,
     jumpedTo: int.tryParse(_store.setting(_jumpKey) ?? '') ?? 0,
+    allOpen: _store.setting(levelKey) == experiencedLevel,
     dailyGoalMinutes: int.tryParse(_store.setting(_goalKey) ?? '') ?? 10,
   );
 
